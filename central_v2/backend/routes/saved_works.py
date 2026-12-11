@@ -10,7 +10,7 @@ from central_v2.backend.routes.response import RouteResponse
 
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = ROOT / 'download' / 'mangago_downloader' / 'data' / 'saved_works'
-PROVIDERS = {'comix': 'comix.to', 'mangago': 'mangago.me', 'ridi': 'ridibooks.com', 'lezhinus': 'lezhinus.com'}
+PROVIDERS = {'comix': 'comix.ws', 'mangago': 'mangago.me', 'ridi': 'ridibooks.com', 'lezhinus': 'lezhinus.com'}
 _LOCK = threading.RLock()
 
 
@@ -48,8 +48,13 @@ def _validated(name, url, provider):
     parsed = urlsplit(url)
     host = (parsed.hostname or '').lower()
     domain = PROVIDERS[provider]
+    allowed_hosts = {domain, 'www.' + domain}
+    if provider == 'comix':
+        allowed_hosts.update({'comix.to', 'www.comix.to'})
+    elif provider == 'lezhinus':
+        allowed_hosts.update({'lezhin.com', 'www.lezhin.com'})
     if (parsed.scheme != 'https' or parsed.username or parsed.password
-            or parsed.port is not None or host not in ({domain, 'www.' + domain, 'lezhin.com', 'www.lezhin.com'} if provider == 'lezhinus' else {domain, 'www.' + domain})
+            or parsed.port is not None or host not in allowed_hosts
             or not parsed.path or any(ord(c) < 32 for c in url)):
         raise ValueError('Informe um link HTTPS válido do provider selecionado.')
     return name.strip(), url
