@@ -73,10 +73,11 @@ test('comparison initially loads, loads another page, and ignores selecting the 
     `,
     '/texto_off/comparison/residue_catalog.js': `
       export function createResidueCatalog() {
-        return { element: {}, setPage() {}, setOpen() {}, toggle() {}, dispose() {} };
+        return { element: new globalThis.testHooks.Element(), setPage() {}, setOpen() {}, toggle() {}, dispose() {} };
       }
     `,
   };
+  hooks.Element = Element;
   const globals = { testHooks: hooks, AbortController,
     document: { createElement: () => new Element(), body: { append() {} } } };
   const load = browserModules(globals, sources);

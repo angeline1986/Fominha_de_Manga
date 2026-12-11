@@ -56,7 +56,6 @@ export function createComparisonScreen(context, onBack) {
   }, context.comparisonMode);
   const panelChooser = context.comparisonMode === "before_after"
     ? bindPanelChooser(element, slider, context.viewState?.visiblePanels) : null;
-  sensitivity = bindSensitivity(element, slider, context);
   const createCatalog = context.comparisonMode === "solid" ? createSolidCatalog
     : ["degrade", "suave", "artistico"].includes(context.comparisonMode)
     ? createDegradeContext : createResidueCatalog;
@@ -82,6 +81,7 @@ export function createComparisonScreen(context, onBack) {
   });
   catalog.element.id = "comparison-residue-panel";
   query(".comparison-workspace").append(catalog.element);
+  sensitivity = bindSensitivity(element, slider, context, catalog.element, () => catalog.setOpen(true));
   const focusButton = query("[data-focus-toggle]");
   const { show: showPreview, position: drawPreviewPosition } = bindComparisonPreview(
     preview, query(".comparison-sidebar"), (name) => pages.find((page) => page.name === name), context, mode);

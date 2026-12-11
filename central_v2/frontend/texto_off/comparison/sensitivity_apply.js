@@ -1,18 +1,23 @@
 import { applySensitivity, getSensitivityProposal } from "/_app/api/comparison.js";
 import { confirmMessage } from "/_shared/messages/messages.js";
-import { createFinalReviewView } from "/texto_off/laboratorio/final_review_view.js";
 
-export function connectSensitivityApply(element, context, current, status) {
-  const applyButton = element.querySelector("[data-sensitivity-apply]");
-  let selected = null, reviewView = null, busy = false, disposed = false, sequence = 0;
+export function connectSensitivityApply(element, panel, context, current, status, revealPanel) {
+  const applyButton = panel.querySelector("[data-sensitivity-apply]");
+  const note = panel.querySelector("[data-sensitivity-selection]");
+  let selected = null, busy = false, disposed = false, sequence = 0;
+
+  function message(value) {
+    note.textContent = value;
+    note.hidden = !value;
+  }
 
   function clear() {
     sequence++;
     selected = null;
     applyButton.hidden = true;
+    message("");
     const button = element.querySelector("[data-sensitivity-select]");
     if (button) { button.textContent = "Selecionar"; button.setAttribute("aria-pressed", "false"); }
-    reviewView?.dispose(); reviewView = null;
   }
 
   function identity() {
@@ -29,66 +34,35 @@ export function connectSensitivityApply(element, context, current, status) {
     if (selected) { clear(); status.textContent = "Seleção removida."; return; }
     const currentSequence = ++sequence;
     busy = true; button.disabled = true;
+    revealPanel();
+    message("Conferindo o destino no Consolidado Final…");
     status.textContent = "Conferindo o Consolidado Final…";
     try {
       const proposal = await getSensitivityProposal(item);
       if (disposed || currentSequence !== sequence) return;
       if (proposal.same_as_current) {
+        message("Esta imagem já está no Consolidado Final.");
         status.textContent = "Esta imagem já está no Consolidado Final.";
         return;
       }
-      await review(proposal, item, button, currentSequence);
+      if (!proposal.version || !proposal.current_sha256 || !proposal.candidate_sha256) {
+        throw new Error("Proposta incompleta. Selecione novamente.");
+      }
+      selected = { proposal, item };
+      button.textContent = "Selecionado";
+      button.setAttribute("aria-pressed", "true");
+      applyButton.hidden = false;
+      const label = item.sensitivity.replace(".", ",");
+      message(`Sensibilizado ${label}% selecionado · Cap. ${item.chapter} · ${item.page}. A versão anterior será preservada.`);
+      status.textContent = `Selecionado para o Consolidado Final · ${label}%.`;
     } catch (error) {
-      if (!disposed && currentSequence === sequence) status.textContent = error.message;
+      if (!disposed && currentSequence === sequence) {
+        message(`Não foi possível selecionar: ${error.message}`);
+        status.textContent = error.message;
+      }
     } finally {
       busy = false; button.disabled = false;
     }
-  }
-
-  function review(proposal, item, button, currentSequence) {
-    return new Promise((resolve) => {
-      const view = createFinalReviewView();
-      reviewView = view;
-      view.dialog.querySelector("h2").textContent = "Comparar Sensibilizado com Consolidado Final";
-      view.dialog.querySelector(".lab-final-review-grid figure:last-child figcaption").textContent = "SENSIBILIZADO";
-      view.page.textContent = `Cap. ${item.chapter} · ${item.page} · ${item.sensitivity.replace(".", ",")}%`;
-      view.status.textContent = "Carregando as duas páginas…";
-      view.select.disabled = true;
-      let loaded = 0;
-      for (const [image, url] of [[view.current, proposal.current_image_url],
-                                  [view.candidate, proposal.candidate_image_url]]) {
-        image.onload = () => {
-          if (reviewView !== view || currentSequence !== sequence) return;
-          loaded++;
-          if (loaded === 2) {
-            view.status.textContent = "Compare a página inteira antes de selecionar.";
-            view.select.disabled = false;
-          }
-        };
-        image.onerror = () => {
-          view.select.disabled = true;
-          view.status.textContent = "Prévia indisponível ou desatualizada. Selecione novamente.";
-        };
-        image.src = url;
-      }
-      view.select.addEventListener("click", () => {
-        if (loaded !== 2 || currentSequence !== sequence || disposed) return;
-        selected = { proposal, item };
-        applyButton.hidden = false;
-        button.textContent = "Selecionado";
-        button.setAttribute("aria-pressed", "true");
-        status.textContent = `Selecionado para o Consolidado Final · ${item.sensitivity.replace(".", ",")}%.`;
-        view.dialog.close();
-      });
-      for (const control of [view.close, view.cancel]) {
-        control.addEventListener("click", () => view.dialog.close());
-      }
-      view.dialog.addEventListener("close", () => {
-        if (reviewView === view) reviewView = null;
-        view.dispose(); resolve();
-      }, { once: true });
-      view.dialog.showModal();
-    });
   }
 
   async function apply() {
@@ -96,22 +70,32 @@ export function connectSensitivityApply(element, context, current, status) {
     if (!choice || busy || disposed) return;
     busy = true; applyButton.disabled = true;
     try {
+      message("Conferindo se a versão final ainda é a mesma…");
       const fresh = await getSensitivityProposal(choice.item);
-      if (selected !== choice || fresh.version !== choice.proposal.version) {
+      if (selected !== choice || disposed) return;
+      if (fresh.version !== choice.proposal.version || fresh.current_sha256 !== choice.proposal.current_sha256
+          || fresh.candidate_sha256 !== choice.proposal.candidate_sha256) {
         throw new Error("O resultado ou o Consolidado Final mudou. Selecione novamente.");
       }
       const confirmed = await confirmMessage({ title: "Aplicar no Consolidado Final",
         message: `Substituir a página inteira ${choice.item.page} (Cap. ${choice.item.chapter}) pelo Sensibilizado de ${choice.item.sensitivity.replace(".", ",")}%? A versão anterior será arquivada.`,
         confirmText: "Aplicar imagem" });
-      if (!confirmed || selected !== choice || disposed) return;
-      status.textContent = "Aplicando e preservando a versão anterior…";
+      if (!confirmed || selected !== choice || disposed) {
+        if (selected === choice) message("Sensibilizado selecionado para o Consolidado Final.");
+        return;
+      }
+      message("Aplicando e preservando a versão anterior…");
       await applySensitivity({ ...choice.item, version: choice.proposal.version, confirmed: true });
       if (selected !== choice || disposed) return;
       clear();
-      status.textContent = "Sensibilizado aplicado ao Consolidado Final.";
+      const result = `Sensibilizado aplicado ao Consolidado Final · Cap. ${choice.item.chapter} · ${choice.item.page}.`;
+      message(result);
+      status.textContent = result;
     } catch (error) {
       if (selected === choice && !disposed) {
-        clear(); status.textContent = error.message;
+        clear();
+        message(`Não foi possível aplicar: ${error.message}`);
+        status.textContent = error.message;
       }
     } finally {
       busy = false; applyButton.disabled = false;
@@ -119,8 +103,8 @@ export function connectSensitivityApply(element, context, current, status) {
   }
 
   function onClick(event) {
-    const selectButton = event.target.closest?.("[data-sensitivity-select]");
-    if (selectButton) void select(selectButton);
+    const button = event.target.closest?.("[data-sensitivity-select]");
+    if (button) void select(button);
   }
   element.addEventListener("click", onClick);
   applyButton.addEventListener("click", apply);

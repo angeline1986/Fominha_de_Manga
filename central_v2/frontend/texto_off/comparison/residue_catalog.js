@@ -13,7 +13,7 @@ export function createResidueCatalog({ workspace, slider, context, onOpenChange 
   if (isCheck) panel.classList.add("is-check");
   panel.setAttribute("aria-label", isCheck ? "Revisão do Auto-Cleaner Check" : "Catalogação de resíduos");
   panel.setAttribute("aria-hidden", "true");
-  panel.innerHTML = residuePanelMarkup(isCheck);
+  panel.innerHTML = residuePanelMarkup(isCheck, context.comparisonMode === "level1");
   if (isCheck) {
     const info = document.createElement("span");
     info.className = "comparison-check-source-info";

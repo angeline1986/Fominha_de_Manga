@@ -1,6 +1,6 @@
 import { iconMarkup } from "/_shared/icons/icons.js";
 
-export function residuePanelMarkup(isCheck) {
+export function residuePanelMarkup(isCheck, hasSensitivity = false) {
   const actionControls = `<button class="btn comparison-residue-action" type="button" data-signal aria-pressed="false">${isCheck ? "Sinalizar área" : "Sinalizar Resíduo"}</button>
     <button class="btn comparison-residue-action" type="button" data-draw aria-pressed="false" disabled>Selecionar área manual</button>
     <p data-hint aria-live="polite">Ative a sinalização para selecionar áreas.</p>`;
@@ -31,5 +31,10 @@ export function residuePanelMarkup(isCheck) {
       <button class="btn comparison-residue-catalog" type="button" data-catalog disabled>Catalogar Resíduo</button>
       <div class="comparison-residue-feedback"><p data-feedback role="status" aria-live="polite"></p>
         <p data-source-status role="status" aria-live="polite" hidden></p>
-        <button class="btn comparison-residue-retry" type="button" data-retry hidden>Recarregar ocorrências</button></div></footer>`}`;
+        <button class="btn comparison-residue-retry" type="button" data-retry hidden>Recarregar ocorrências</button></div></footer>`}
+    ${hasSensitivity ? `<section class="comparison-residue-step comparison-sensitivity-final">
+      <h3>Consolidado Final</h3>
+      <p data-sensitivity-selection role="status" aria-live="polite" hidden></p>
+      <button type="button" class="btn comparison-sensitivity-apply" data-sensitivity-apply hidden>Aplicar no Consolidado Final</button>
+    </section>` : ""}`;
 }

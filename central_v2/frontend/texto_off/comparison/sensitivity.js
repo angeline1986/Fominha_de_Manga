@@ -9,18 +9,18 @@ export function sensitivityMarkup(mode) {
       aria-label="Tolerância de pixels não brancos no balão">
     <output data-sensitivity-value>1%</output>
     <small data-sensitivity-status role="status" aria-live="polite"></small>
-  </label>
-  <button type="button" class="btn comparison-sensitivity-apply" data-sensitivity-apply hidden>Aplicar no Consolidado Final</button>`;
+  </label>`;
 }
 
-export function bindSensitivity(element, slider, context) {
+export function bindSensitivity(element, slider, context, panel, revealPanel) {
   if (context.comparisonMode !== "level1") return null;
   const input = element.querySelector("[data-sensitivity]");
   const value = element.querySelector("[data-sensitivity-value]");
   const status = element.querySelector("[data-sensitivity-status]");
   const perPage = new Map();
   let page = null, request = 0;
-  const actions = connectSensitivityApply(element, context, () => ({ page, percent: Number(input.value) }), status);
+  const actions = connectSensitivityApply(element, panel, context,
+    () => ({ page, percent: Number(input.value) }), status, revealPanel);
 
   function label(percent) { return `${String(percent).replace(".", ",")}%`; }
   function display() {
