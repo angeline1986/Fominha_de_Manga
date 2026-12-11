@@ -18,9 +18,9 @@ def parse_percent(value) -> float:
     return float(percent)
 
 
-def preview_bytes(pair: dict, percent: float) -> bytes:
+def preview_bytes(pair: dict, percent: float, *, baseline: bool = True) -> bytes:
     """The official output is read only; all candidate artifacts stay temporary."""
-    if percent == 1:
+    if percent == 1 and baseline:
         return pair["after"].read_bytes()
     source = pair["before"]
     stat = source.stat()

@@ -5,6 +5,7 @@ import { createPageList } from "/texto_off/comparison/page_list.js";
 import { createSlider } from "/texto_off/comparison/slider.js";
 import { clampZoom, INITIAL_ZOOM } from "/texto_off/comparison/model.js";
 import { createMapearOverlay } from "/texto_off/comparison/mapear_overlay.js";
+import { createMappedSensitivity } from "/texto_off/comparison/mapped_sensitivity.js";
 import { pageNavigationMarkup, createPageNavigation } from "/texto_off/comparison/page_navigation.js";
 
 export function createMapearComparisonScreen(context, onBack) {
@@ -52,8 +53,14 @@ export function createMapearComparisonScreen(context, onBack) {
   const layer = document.createElement("div");
   layer.className = "mapear-candidate-overlay comparison-after-overlay";
   const candidateList = query("[data-candidates]");
-  const candidates = createMapearOverlay(layer, candidateList);
+  const mapped = createMappedSensitivity({ provider: context.provider, manga: context.manga,
+    chapter: String(context.chapter) });
+  const candidates = createMapearOverlay(layer, candidateList, (candidate) => {
+    mapped.setSelection({ origin: "mapear", source: pages[index].source,
+      candidate: String(pages[index].candidates[candidate].report_index) });
+  });
   const workspace = query(".comparison-workspace"), panel = query(".mapear-candidate-panel");
+  panel.append(mapped.element);
   const panelButton = query("[data-panel-toggle]");
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet"; stylesheet.href = "/texto_off/comparison/mapear_overlay.css";
@@ -87,6 +94,7 @@ export function createMapearComparisonScreen(context, onBack) {
     const url = mergedLevel3ImageUrl(context.provider, context.manga, context.chapter, page.source);
     state.textContent = "Carregando imagem analisada…"; state.hidden = false;
     candidates.clear();
+    mapped.setSelection(null);
     query("[data-summary]").textContent = `${page.source} · ${index + 1} de ${pages.length} · ${page.candidates.length} balões`;
     query("[data-candidate-count]").value = String(page.candidates.length);
     query("[data-focus-count]").textContent = `${index + 1} / ${pages.length}`;
@@ -122,7 +130,7 @@ export function createMapearComparisonScreen(context, onBack) {
 
   function dispose() {
     element.removeEventListener("click", onClick); element.removeEventListener("keydown", onKeyDown);
-    pageList.dispose(); candidates.dispose(); slider.dispose(); focusDispose();
+    pageList.dispose(); candidates.dispose(); mapped.dispose(); slider.dispose(); focusDispose();
   }
   return { element, start() {
     if (pages.length) selectPage(0);

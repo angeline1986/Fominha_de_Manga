@@ -5,14 +5,16 @@ const LABELS = {
   transparent_balloon: "Balão transparente",
 };
 
-export function createMapearOverlay(layer, list) {
+export function createMapearOverlay(layer, list, onSelect = () => {}) {
   let candidates = [];
+  let selectedId = null;
   function highlight(id) {
+    const active = id ?? selectedId;
     layer.querySelectorAll("[data-candidate-id]").forEach((item) => {
-      item.classList.toggle("is-highlighted", item.dataset.candidateId === id);
+      item.classList.toggle("is-highlighted", item.dataset.candidateId === active);
     });
     list.querySelectorAll("[data-candidate-id]").forEach((item) => {
-      item.classList.toggle("is-highlighted", item.dataset.candidateId === id);
+      item.classList.toggle("is-highlighted", item.dataset.candidateId === active);
     });
   }
   function render(next, width, height) {
@@ -45,6 +47,12 @@ export function createMapearOverlay(layer, list) {
       item.type = "button";
       item.className = `mapear-candidate-item is-${type}`;
       item.dataset.candidateId = id;
+      if (type === "transparent_balloon") {
+        item.disabled = true;
+        item.title = "Prévia sensibilizada disponível para candidatos do Mapear";
+      } else item.addEventListener("click", () => {
+        selectedId = id; highlight(id); onSelect(index, candidate);
+      });
       item.append(number.cloneNode(true));
       const detail = document.createElement("span");
       detail.className = "mapear-candidate-detail";
@@ -75,7 +83,7 @@ export function createMapearOverlay(layer, list) {
   list.addEventListener("focusout", clearHighlight);
   return {
     render,
-    clear() { layer.replaceChildren(); list.replaceChildren(); candidates = []; },
+    clear() { layer.replaceChildren(); list.replaceChildren(); candidates = []; selectedId = null; },
     dispose() {
       list.removeEventListener("pointerover", syncHighlight);
       list.removeEventListener("pointerout", clearHighlight);

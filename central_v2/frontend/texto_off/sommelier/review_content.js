@@ -25,7 +25,8 @@ export function pageCandidateCount(page) {
   return page.bubbles.filter((bubble) => bubble.candidate === true).length;
 }
 
-export function drawReviewMain(root, page, { provider, manga, chapter, activeFilter }) {
+export function drawReviewMain(root, page, { provider, manga, chapter, activeFilter,
+  previewElement, onSelect = () => {} }) {
   const main = root.querySelector("[data-review-main]");
   main.replaceChildren();
   if (!page) {
@@ -87,10 +88,16 @@ export function drawReviewMain(root, page, { provider, manga, chapter, activeFil
       status.append(bubble.candidate === true
         ? element("span", "sommelier-review-candidate", "CANDIDATO")
         : element("span", "sommelier-review-not-candidate", "—"));
+      if (bubble.identity) {
+        const select = element("button", "btn sommelier-sensitivity-select", "Sensibilizar");
+        select.type = "button";
+        select.addEventListener("click", () => onSelect(bubble));
+        status.append(select);
+      }
       row.append(crop, identity, metrics, status);
       rows.append(row);
     }
     table.append(rows);
   }
-  main.append(subhead, table);
+  main.append(subhead, ...(previewElement ? [previewElement] : []), table);
 }

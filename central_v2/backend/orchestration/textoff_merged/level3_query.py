@@ -97,9 +97,10 @@ def _candidate_pages(chapter_dir: Path, manga: Path, chapter: str) -> list[dict]
             continue
         pages[page["source"]] = {"source": page["source"], "candidates": [
             {"bbox": item.get("bbox"), "candidate_type": item.get("candidate_type"),
+             "report_index": index,
              "segmenter_confidence": item.get("segmenter_confidence"),
              "features": item.get("features", {})}
-            for item in candidates if isinstance(item, dict) and _valid_candidate(item)
+            for index, item in enumerate(candidates) if isinstance(item, dict) and _valid_candidate(item)
         ]}
     try:
         from .transparent_check_adapter import load_suggestions

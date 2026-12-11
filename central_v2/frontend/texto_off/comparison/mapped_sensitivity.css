@@ -1,0 +1,13 @@
+.mapped-sensitivity { display: grid; gap: var(--space-sm); padding: var(--space-md); border-top: 1px solid var(--color-border); }
+.mapped-sensitivity[hidden] { display: none; }
+.mapped-sensitivity header, .mapped-sensitivity label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.mapped-sensitivity p { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-small); overflow-wrap: anywhere; }
+.mapped-sensitivity input { flex: 1; min-width: 40px; accent-color: var(--color-primary); }
+.mapped-sensitivity-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+.mapear-candidate-panel .mapped-sensitivity-images { grid-template-columns: 1fr; }
+.mapped-sensitivity figure { min-width: 0; margin: 0; border: 1px solid var(--color-border-primary); }
+.mapped-sensitivity figcaption { padding: 3px; color: var(--color-primary-hover); font-size: var(--font-size-small); }
+.mapped-sensitivity img { display: block; width: 100%; min-height: 70px; object-fit: contain; }
+.mapped-sensitivity-apply { width: 100%; background: var(--color-primary); color: var(--color-surface); }
+.mapped-sensitivity-apply[hidden] { display: none; }
+.sommelier-sensitivity-select { margin-top: var(--space-xs); }

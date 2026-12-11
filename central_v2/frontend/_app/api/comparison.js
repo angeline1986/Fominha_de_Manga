@@ -49,3 +49,16 @@ async function sensitivityPost(action, payload) {
 
 export const getSensitivityProposal = (payload) => sensitivityPost("proposal", payload);
 export const applySensitivity = (payload) => sensitivityPost("apply", payload);
+
+async function mappedPost(action, payload) {
+  const response = await fetch(`/api/textoff/sensitivity/mapped/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload), cache: "no-store",
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Falha ao sensibilizar o balão.");
+  return data;
+}
+
+export const getMappedSensitivityProposal = (payload) => mappedPost("proposal", payload);
+export const applyMappedSensitivity = (payload) => mappedPost("apply", payload);

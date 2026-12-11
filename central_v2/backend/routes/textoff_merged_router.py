@@ -18,6 +18,11 @@ from central_v2.backend.routes.sensitivity_final import (
     image_response as sensitivity_image,
     apply_response as sensitivity_apply,
 )
+from central_v2.backend.routes.mapped_sensitivity import (
+    proposal_response as mapped_sensitivity_proposal,
+    image_response as mapped_sensitivity_image,
+    apply_response as mapped_sensitivity_apply,
+)
 from central_v2.backend.routes.special_page_restore import (
     ROUTE as RESTORE_PAGE_ROUTE, get_response as restore_page_get,
     post_response as restore_page_post,
@@ -35,6 +40,8 @@ from central_v2.backend.routes.textoff_merged import (
 
 
 def dispatch_textoff_merged_get(request, output_root: Path) -> RouteResponse | None:
+    if request.path == "/api/textoff/sensitivity/mapped/image":
+        return mapped_sensitivity_image(parse_qs(request.query), output_root)
     if request.path == "/api/textoff/sensitivity/final/image":
         return sensitivity_image(parse_qs(request.query), output_root)
     if request.path == "/api/textoff/check/reset-merge/preflight":
@@ -67,6 +74,10 @@ def dispatch_textoff_merged_get(request, output_root: Path) -> RouteResponse | N
 def dispatch_textoff_merged_post(path: str, payload: object,
                                  output_root: Path = OUTPUT_ROOT) -> RouteResponse | None:
     route = urlparse(path).path
+    if route == "/api/textoff/sensitivity/mapped/proposal":
+        return mapped_sensitivity_proposal(payload, output_root)
+    if route == "/api/textoff/sensitivity/mapped/apply":
+        return mapped_sensitivity_apply(payload, output_root)
     if route == "/api/textoff/sensitivity/final/proposal":
         return sensitivity_proposal(payload, output_root)
     if route == "/api/textoff/sensitivity/final/apply":
