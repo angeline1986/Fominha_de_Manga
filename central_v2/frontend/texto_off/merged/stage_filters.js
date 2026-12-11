@@ -8,6 +8,7 @@ export const RETOUCH = [["degrade", "Degradê"], ["artistic", "Artístico"],
 
 export function matchesStage(row, key, treatments = []) {
   if (key === "all") return true;
+  if (key === "pending-ac1") return row.stages?.ac1 !== true;
   if (key === "retouch") {
     const keys = treatments.length ? treatments : RETOUCH.map(([name]) => name);
     return keys.some((name) => row.retouch?.[name] === true);
@@ -15,9 +16,11 @@ export function matchesStage(row, key, treatments = []) {
   return row.stages?.[key] === true;
 }
 
-export function createStageFilters(container, onChange) {
+export function createStageFilters(container, onChange, { includePendingAc = false } = {}) {
   let active = "all";
   const treatments = new Set();
+  const stages = includePendingAc
+    ? [STAGES[0], ["pending-ac1", "Sem AC"], ...STAGES.slice(1)] : STAGES;
   const main = document.createElement("div");
   main.className = "auto-merge-filters";
   main.setAttribute("role", "group");
@@ -45,7 +48,7 @@ export function createStageFilters(container, onChange) {
       const loading = rows === null;
       main.replaceChildren();
       secondary.replaceChildren();
-      for (const [key, label] of STAGES) {
+      for (const [key, label] of stages) {
         const count = loading ? "…" : rows.filter((row) => matchesStage(row, key)).length;
         const filterLabel = label;
         const control = button(`${filterLabel} (${count})`, active === key, () => {

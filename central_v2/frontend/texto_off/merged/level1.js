@@ -12,6 +12,7 @@ export function render(container) {
     description: "Limpeza geral padrão e proteção de áreas translúcidas.",
     executeLabel: "Executar Passo 1",
     mode: "overview",
+    pendingAcFilter: true,
     comparisonMode: "level1",
   });
   container.replaceChildren(view.element);

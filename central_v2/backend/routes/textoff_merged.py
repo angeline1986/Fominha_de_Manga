@@ -167,7 +167,8 @@ def _execute_response(payload: object, output_root: Path, runner, validator=None
             return runner(manga, chapters, progress, **runner_args)
 
         return RouteResponse(202, _json({
-            "job": submit(operation, total=len(chapters), component=component)
+            "job": submit(operation, total=len(chapters), component=component,
+                          context={"provider": provider, "manga": name} if component == "CLEANER-I" else None)
         }))
     except ValueError as exc:
         return RouteResponse(400, _json({"error": str(exc)}))

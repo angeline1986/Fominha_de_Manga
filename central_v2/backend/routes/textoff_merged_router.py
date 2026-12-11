@@ -71,6 +71,9 @@ def dispatch_textoff_merged_post(path: str, payload: object,
         return residue_occurrences_post_response(payload, output_root)
     if route == SPECIAL_TREATMENTS_EXECUTE_ROUTE:
         return execute_special_treatments_response(payload, output_root)
+    if route == "/api/textoff/merged/level1/exception":
+        from central_v2.backend.routes.textoff_level1_exception import post
+        return post(payload, output_root)
     handlers = {
         "/api/textoff/merged/execute": execute_textoff_merged_response,
         "/api/textoff/merged/level1/execute": execute_textoff_merged_level1_response,

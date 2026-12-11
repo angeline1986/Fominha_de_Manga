@@ -13,6 +13,7 @@ export function createValidationList({ onExecute, onOpen }) {
     <div class="image-validation-panel"><div class="image-validation-toolbar">
       <label><span class="visually-hidden">Buscar capítulo</span><input type="search" placeholder="Cap." data-search></label>
       <div class="image-validation-filters" role="group" aria-label="Filtrar capítulos"></div>
+      <button class="btn" type="button" data-select-all>Selecionar todos</button>
       <button class="btn primary" type="button" data-execute>Executar</button>
     </div><div data-progress></div><p class="image-validation-status" data-status role="status"></p>
     <div data-results></div></div>`;
@@ -21,6 +22,7 @@ export function createValidationList({ onExecute, onOpen }) {
   const results = element.querySelector("[data-results]");
   const status = element.querySelector("[data-status]");
   const execute = element.querySelector("[data-execute]");
+  const selectAllButton = element.querySelector("[data-select-all]");
   const progress = createJobProgress("Validar Imagens");
   element.querySelector("[data-progress]").append(progress.element);
   let rows = [], selected = new Set(), filter = "all", pagination = createPagination();
@@ -54,6 +56,9 @@ export function createValidationList({ onExecute, onOpen }) {
       filters.append(button);
     }
     execute.disabled = busy || !selected.size || mode !== "ready";
+    selectAllButton.disabled = busy || mode !== "ready" || !rows.length;
+    selectAllButton.textContent = rows.length && selected.size === rows.length
+      ? "Limpar seleção" : "Selecionar todos";
     status.hidden = mode === "ready" && rows.length > 0;
     status.textContent = mode === "idle" ? "Selecione um provider e uma obra." :
       mode === "loading" ? "Carregando capítulos…" : mode === "error" ? error :
@@ -107,13 +112,21 @@ export function createValidationList({ onExecute, onOpen }) {
   }
   function resetSelection() { selected.clear(); draw(); }
   function selectAll() { selected = new Set(rows.map((row) => row.chapter)); draw(); }
+  function toggleAllSelection() {
+    if (busy || mode !== "ready") return;
+    selected = selected.size === rows.length ? new Set() : new Set(rows.map((row) => row.chapter));
+    draw();
+  }
   function onSearch() { pagination.reset(); draw(); }
   function requestExecution() { onExecute([...selected]); }
   search.addEventListener("input", onSearch);
   execute.addEventListener("click", requestExecution);
+  selectAllButton.addEventListener("click", toggleAllSelection);
   draw();
   return { element, update, selectReview, resetContext, resetSelection, selectAll,
     setBusy(value, progressState = {}) { busy = value; execute.disabled = busy || !selected.size;
+      selectAllButton.disabled = busy || mode !== "ready" || !rows.length;
       progress.update({ busy, ...progressState }); },
-    dispose() { search.removeEventListener("input", onSearch); execute.removeEventListener("click", requestExecution); } };
+    dispose() { search.removeEventListener("input", onSearch); execute.removeEventListener("click", requestExecution);
+      selectAllButton.removeEventListener("click", toggleAllSelection); } };
 }

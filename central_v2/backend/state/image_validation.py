@@ -1,6 +1,7 @@
 """Estado da análise de dimensões das imagens originais na Central V2."""
 
 from dataclasses import asdict
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -79,6 +80,14 @@ def read_chapter(manga: Path, chapter: str) -> dict | None:
     return record
 
 
+def image_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def catalog(manga: Path, provider: str, name: str) -> dict:
     saved = _load(manga)["chapters"]
     rows = []
@@ -91,11 +100,13 @@ def catalog(manga: Path, provider: str, name: str) -> dict:
         if analysis:
             status = ("review" if analysis.get("exceptions", 0) else "attention") if analysis.get("status") != "OK" else (
                 "applied" if record.get("applied_files") else "ok")
+        exceptions = [{**image, "content_hash": image_hash(directory / image["file"])}
+                      for image in analysis.get("images", [])
+                      if image.get("classification") == "EXCECAO_DIMENSAO"]
         rows.append({"chapter": chapter, "image_count": analysis.get("image_count", len(fingerprint)),
                      "dominant_width": analysis.get("dominant_width"),
                      "exceptions": analysis.get("exceptions"), "status": status,
-                     "images": [image for image in analysis.get("images", [])
-                                if image.get("classification") == "EXCECAO_DIMENSAO"],
+                     "images": exceptions,
                      "tolerance_percent": analysis.get("tolerance_percent")})
     return {"provider": provider, "manga": name, "chapters": rows}
 

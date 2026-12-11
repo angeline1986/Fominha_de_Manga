@@ -5,7 +5,6 @@ import hashlib
 import json
 from pathlib import Path
 from central_v2.backend.state.work_layout import images_root
-import subprocess
 import tempfile
 
 from .artifact_paths import artifact_ref
@@ -19,6 +18,7 @@ from .styled_balloon_detector import ALGORITHM
 from .styled_balloon_exclusions import regions_by_clean_image
 from .stages import CONSOLIDATED, LEVEL1, LEVEL3, stage_chapter
 from .level3_query import query_level3
+from .level3_worker_process import run_worker
 from .consolidated import consolidated_is_current, rebuild_consolidated
 from .consolidated_artifacts import consolidated_image
 from .consolidated import promote_stage
@@ -32,6 +32,9 @@ def execute_level3(manga: Path, chapters: list[str], progress, preflight=None) -
     rows = {row["chapter"]: row for row in query_level3(manga)["chapters"]}
     results = []
     for index, chapter in enumerate(selected, 1):
+        progress(chapter, {"stage": "level3_start", "percent": round((index - 1) * 100 / len(selected)),
+                           "completed": index - 1, "total": len(selected),
+                           "message": f"Nível III: preparando Cap. {chapter}."})
         if preflight:
             preflight()
         row = rows.get(chapter)
@@ -72,7 +75,13 @@ def execute_level3(manga: Path, chapters: list[str], progress, preflight=None) -
                     flush=True,
                 )
 
-            result = _analyze_chapter(manga, chapter, transparent_candidates)
+            result = _analyze_chapter(manga, chapter, transparent_candidates,
+                                      lambda done, total: progress(chapter, {
+                                          "stage": "level3_page",
+                                          "percent": min(99, round(100 * (index - 1 + done / total) / len(selected))),
+                                          "completed": index - 1, "total": len(selected),
+                                          "message": f"Nível III: Cap. {chapter}, página {done}/{total} analisada.",
+                                      }))
             results.append({
                 "chapter": chapter, "status": "ok", **result,
                 "transparent_recognition": recognition,
@@ -87,6 +96,7 @@ def execute_level3(manga: Path, chapters: list[str], progress, preflight=None) -
 
 def _analyze_chapter(
     manga: Path, chapter: str, transparent_candidates: list[dict] | None = None,
+    on_page=None,
 ) -> dict:
     merge_chapter = images_root(manga) / chapter
     merge_manifest = v3.merge_manifest_path(merge_chapter)
@@ -115,17 +125,19 @@ def _analyze_chapter(
         staged = Path(temp) / "stage"
         report_path = staged / "json/styled-balloon-report.json"
         request_path = Path(temp) / "request.json"
+        progress_path = Path(temp) / "progress.json"
         exclusions = regions_by_clean_image(transparent_candidates or [], images)
         request_path.write_text(json.dumps({
             "images": [str(path) for path in images],
             "report": str(report_path),
+            "progress": str(progress_path),
             "excluded_regions": exclusions,
         }), encoding="utf-8")
         python = python_for("merged_nivel_i")
         command = [str(python), "-m", "central_v2.backend.orchestration.textoff_merged.level3_styled_worker",
                    str(request_path)]
-        completed = subprocess.run(command, cwd=REPOSITORY_ROOT, capture_output=True,
-                                   text=True, timeout=1800)
+        completed = run_worker(command, REPOSITORY_ROOT, progress_path,
+                               on_page or (lambda _done, _total: None))
         if completed.returncode:
             raise RuntimeError((completed.stderr or completed.stdout or "Detector Nível III falhou.")[-2000:])
         report = json.loads(report_path.read_text(encoding="utf-8"))

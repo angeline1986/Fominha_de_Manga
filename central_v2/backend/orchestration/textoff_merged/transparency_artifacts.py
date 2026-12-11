@@ -43,11 +43,25 @@ def save_deferred_artifacts(images, raw_masks, output_dir: Path, report: dict) -
         except Exception as exc:
             raise RuntimeError(f"V2 falhou ao produzir a máscara de balões de {image.name}.") from exc
 
-        labels, transparent_mask, mask_labels = _transparent_balloon_masks(original, raw_mask, prediction, cv2, np)
-        reported_count = len(page.get("transparent_balloons", []))
-        if len(mask_labels) != reported_count:
-            raise RuntimeError(f"Detecção transparente divergente em {image.name}; Nível I cancelado.")
-        _bind_mask_labels(page.get("transparent_balloons", []), mask_labels, image.name)
+        skipped = []
+        labels, transparent_mask, mask_labels = _transparent_balloon_masks(
+            original, raw_mask, prediction, cv2, np, skipped=skipped,
+        )
+        reported = page.get("transparent_balloons", [])
+        if len(mask_labels) != len(reported):
+            reported_ids = {balloon.get("balloon") for balloon in reported}
+            missing = [(balloon.get("balloon"), balloon.get("bbox")) for balloon in reported
+                       if balloon.get("balloon") not in mask_labels]
+            extra = [(index, item["bbox"]) for index, item in mask_labels.items()
+                     if index not in reported_ids]
+            raise RuntimeError(
+                f"Detecção transparente divergente em {image.name}: "
+                f"relatório={len(reported)} balões, máscaras={len(mask_labels)}; "
+                f"ausentes (índice, caixa)={missing[:5]}/{len(missing)}, "
+                f"inesperadas={extra[:5]}/{len(extra)}, "
+                f"sem pixels livres={skipped[:5]}/{len(skipped)}. Nível I cancelado."
+            )
+        _bind_mask_labels(reported, mask_labels, image.name)
         deferred = _deferred_text_mask(raw_mask, page, transparent_mask, cv2, np)
         transparent_name = f"{image.stem}_transparent_balloons.png"
         if not cv2.imwrite(str(output_dir / transparent_name), labels):
@@ -73,13 +87,15 @@ def _bind_mask_labels(balloons: list[dict], mask_labels: dict[int, dict], source
         detection_index = int(balloon.get("balloon") or 0)
         mapping = mask_labels.get(detection_index)
         if mapping is None:
-            raise RuntimeError(f"Rótulo da máscara transparente ausente em {source_name}; Nível I cancelado.")
+            raise RuntimeError(f"Rótulo da máscara transparente ausente em {source_name}: "
+                               f"balão={detection_index}, bbox={balloon.get('bbox')}; Nível I cancelado.")
         if list(balloon.get("bbox") or []) != mapping["bbox"]:
-            raise RuntimeError(f"Geometria do balão divergiu em {source_name}; Nível I cancelado.")
+            raise RuntimeError(f"Geometria do balão divergiu em {source_name}: balão={detection_index}, "
+                               f"relatório={balloon.get('bbox')}, máscara={mapping['bbox']}; Nível I cancelado.")
         balloon["mask_label"] = mapping["mask_label"]
 
 
-def _transparent_balloon_masks(original, raw_mask, prediction, cv2, np):
+def _transparent_balloon_masks(original, raw_mask, prediction, cv2, np, *, skipped=None):
     shape = original.shape[:2]
     labels = np.zeros(shape, dtype=np.uint16)
     combined = np.zeros(shape, dtype=bool)
@@ -107,6 +123,8 @@ def _transparent_balloon_masks(original, raw_mask, prediction, cv2, np):
             continue
         available = (mask > 0) & (labels == 0)
         if not np.any(available):
+            if skipped is not None:
+                skipped.append((detection_index, [int(x), int(y), int(width), int(height)]))
             continue
         transparent_count += 1
         labels[available] = transparent_count

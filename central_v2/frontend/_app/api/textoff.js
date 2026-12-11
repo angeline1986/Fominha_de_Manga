@@ -28,6 +28,13 @@ export async function startMergedTextoff(provider, manga, chapters, level = "", 
   });
 }
 
+export async function startLevel1Exception(provider, manga, failedJob) {
+  return requestJson("/api/textoff/merged/level1/exception", {
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ provider, manga, failed_job: failedJob }),
+  });
+}
+
 export async function startMergedSpecialTextoff(provider, manga, chapters, level) {
   return requestJson(`/api/textoff/merged/level${level}/execute`, {
     method: "POST",
@@ -110,7 +117,11 @@ export async function waitForTextoffJob(job, onProgress = () => {}) {
   }
   onProgress(current);
   invalidateCleanerOverview();
-  if (current.status === "failed") throw new Error(current.error || "A execução de TextOff falhou.");
+  if (current.status === "failed") {
+    const error = new Error(current.error || "A execução de TextOff falhou.");
+    error.job = current;
+    throw error;
+  }
   return current.results || [];
 }
 

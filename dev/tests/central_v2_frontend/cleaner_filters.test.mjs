@@ -7,6 +7,9 @@ test('cleaner stage filters use independent booleans and combine retouch types w
   const row = { stages: { ac1: true, ac2: false, map: true }, retouch: { artistic: true } };
   assert.equal(matchesStage(row, 'all'), true);
   assert.equal(matchesStage(row, 'ac1'), true);
+  assert.equal(matchesStage(row, 'pending-ac1'), false);
+  assert.equal(matchesStage({ stages: { ac1: false } }, 'pending-ac1'), true);
+  assert.equal(matchesStage({ stages: { ac1: false }, selectable: false }, 'pending-ac1'), true);
   assert.equal(matchesStage(row, 'ac2'), false);
   assert.equal(matchesStage(row, 'map'), true);
   assert.equal(matchesStage(row, 'retouch', ['degrade']), false);

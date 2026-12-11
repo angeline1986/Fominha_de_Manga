@@ -1,5 +1,5 @@
 import { getContext, subscribeContext } from "/_app/state/context.js";
-import { fetchImageValidation, startImageAnalysis, applyImageCorrection,
+import { fetchImageValidation, startImageAnalysis, applyImageCorrection, applyIdenticalImages,
   fetchValidationJob } from "/_app/api/image_validation.js";
 import { confirmMessage, showMessage } from "/_shared/messages/messages.js";
 import { createValidationList } from "/visao_geral/validar_imagens/list.js";
@@ -11,7 +11,8 @@ export function render(container) {
   let disposed = false, revision = 0, request = null, busy = false;
   let context = { provider: null, manga: null }, rows = [], openChapter = null;
   const list = createValidationList({ onExecute: execute, onOpen: open });
-  const viewer = createValidationViewer({ onBack: back, onApply: apply });
+  const viewer = createValidationViewer({ onBack: back, onApply: apply,
+    onApplyGroup: applyGroup, matching: matchingPages });
   container.replaceChildren(list.element);
 
   function currentContext() {
@@ -31,6 +32,16 @@ export function render(container) {
     openChapter = chapter;
     viewer.update(row, context);
     container.replaceChildren(viewer.element);
+  }
+
+  function matchingPages(chapter, image) {
+    const owner = rows.find((row) => row.chapter === chapter);
+    if (!owner || !image.content_hash) return [];
+    return rows.flatMap((row) => row.images.filter((candidate) =>
+      candidate.content_hash === image.content_hash
+      && row.dominant_width === owner.dominant_width
+      && candidate.width === image.width && candidate.height === image.height)
+      .map((candidate) => ({ chapter: row.chapter, file: candidate.file })));
   }
 
   async function refresh(reset = false) {
@@ -130,6 +141,24 @@ export function render(container) {
     if (!success || disposed) return;
     await refresh();
     await showMessage({ title: "Correção aplicada", message: `${image.file} corrigida no capítulo ${chapter}.` });
+  }
+
+  async function applyGroup(chapter, image) {
+    if (busy) return;
+    const { provider, manga } = context;
+    const targets = matchingPages(chapter, image);
+    if (targets.length < 2) return;
+    const chapters = new Set(targets.map((target) => target.chapter)).size;
+    const accepted = await confirmMessage({ title: "Aplicar às cópias idênticas?",
+      message: `${targets.length} páginas idênticas em ${chapters} capítulo(s) serão redimensionadas para ${rows.find((row) => row.chapter === chapter).dominant_width} px. Cada original será preservado com sufixo _old.`,
+      confirmText: `Aplicar em ${targets.length} páginas` });
+    if (!accepted || disposed || context.provider !== provider || context.manga !== manga) return;
+    const success = await runJob(() => applyIdenticalImages(provider, manga, chapter, image.file, targets),
+      `Corrigindo ${targets.length} páginas idênticas`);
+    if (!success || disposed) return;
+    await refresh();
+    await showMessage({ title: "Correções aplicadas",
+      message: `${targets.length} páginas idênticas corrigidas em ${chapters} capítulo(s).` });
   }
 
   const unsubscribe = subscribeContext(() => {

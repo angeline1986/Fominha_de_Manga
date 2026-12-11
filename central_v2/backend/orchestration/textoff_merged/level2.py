@@ -14,6 +14,7 @@ from central_v2.backend.redacted_subprocess import launch
 from .artifact_migration import mirror_stage_chapter
 from .level2_isolated_destination import isolated_level2_target
 from .level2_failure import failure_message
+from .level2_progress import current_progress
 from .artifact_paths import artifact_ref
 from .manifests import _stage_manifest, _stage_manifest_sha256
 from .level2_manual_protection import load_level1_protection_context
@@ -37,6 +38,10 @@ def execute_merged_level2(manga: Path, chapters: list[str], progress, preflight=
                           *, provider: str, manga_name: str,
                           reprocess: bool = False) -> list[dict]:
     """Detect/inpaint text only within transparent-balloon masks preserved by Level I."""
+    if chapters:
+        progress(chapters[0], {"stage": "level2_preparing", "percent": 0, "completed": 0,
+                               "total": len(chapters),
+                               "message": f"Preparando Cap. {chapters[0]} para o Nível II."})
     validate_level2_selection(manga, chapters, reprocess=reprocess)
     runner = Path(__file__).resolve().parent / "level2_transparent.py"
     level2_python = python_for("merged_nivel_ii")
@@ -96,18 +101,10 @@ def execute_merged_level2(manga: Path, chapters: list[str], progress, preflight=
             if time.monotonic() - started > 1800:
                 process.kill()
                 raise RuntimeError("Nível II excedeu 30 minutos; Nível I e Legado foram preservados.")
-            if progress_file.is_file():
-                try:
-                    payload = json.loads(progress_file.read_text(encoding="utf-8"))
-                    if payload != last_progress:
-                        last_progress = payload
-                        for name, *_ in records:
-                            progress(name, {"stage": "level2", "percent": int(payload.get("percent", 0)),
-                                            "completed": int(payload.get("completed", 0)),
-                                            "total": len(records),
-                                            "message": payload.get("detail", "Nível II em execução")})
-                except (OSError, ValueError, TypeError):
-                    pass
+            current = current_progress(progress_file, [name for name, *_ in records])
+            if current is not None and current != last_progress:
+                last_progress = current
+                progress(*current)
             time.sleep(0.25)
         if process.returncode != 0:
             raise RuntimeError(failure_message(progress_file, process.returncode, chapters))

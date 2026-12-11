@@ -60,6 +60,23 @@
     </main>
   </div>
 
+  <script>
+    function showModuleLoadError() {
+      const root = document.querySelector('#app');
+      if (!root?.querySelector('.startup-screen[role="status"]')) return;
+      root.innerHTML = '<main class="startup-screen" role="alert"><div class="startup-card">'
+        + '<h1>Não foi possível abrir a Central</h1>'
+        + '<p>Falha ao carregar os arquivos da interface.</p>'
+        + '<button class="btn" type="button">Tentar novamente</button></div></main>';
+      root.querySelector('button').addEventListener('click', () => location.reload());
+    }
+    window.addEventListener('error', (event) => {
+      if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) {
+        showModuleLoadError();
+      }
+    }, true);
+    setTimeout(showModuleLoadError, 30000);
+  </script>
   <script type="module" src="/_app/app.js"></script>
 </body>
 </html>

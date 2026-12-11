@@ -30,6 +30,12 @@ export function applyImageCorrection(provider, manga, chapter, file) {
     body: JSON.stringify({ provider, manga, chapter, file }) });
 }
 
+export function applyIdenticalImages(provider, manga, chapter, file, targets) {
+  return json(`${root}/apply-identical`, { method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, manga, chapter, file, targets }) });
+}
+
 export function fetchValidationJob(id, signal) {
   return json(`/api/jobs/${encodeURIComponent(id)}`, { signal, cache: "no-store" });
 }

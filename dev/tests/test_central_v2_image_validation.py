@@ -105,6 +105,45 @@ class ImageValidationTests(unittest.TestCase):
         response = dispatch_get("/api/images/validation?provider=comix&manga=Obra", self.root)
         self.assertEqual(json.loads(response.body)["chapters"][0]["status"], "review")
 
+    def test_identical_pages_apply_across_chapters_after_one_review(self):
+        second = self.chapter.parent / "2"
+        second.mkdir()
+        for number in (1, 2):
+            Image.new("RGB", (720, 41), "white").save(second / f"page-{number:03}.png")
+        duplicate = second / "page-099.png"
+        duplicate.write_bytes((self.chapter / "page-003.png").read_bytes())
+        self.wait_job(analyze_response({**self.context, "chapters": ["1", "2"]}, self.root))
+        state = json.loads(state_response({key: [value] for key, value in self.context.items()}, self.root).body)
+        rows = state["chapters"]
+        self.assertEqual(rows[0]["images"][0]["content_hash"], rows[1]["images"][0]["content_hash"])
+        targets = [{"chapter": "1", "file": "page-003.png"},
+                   {"chapter": "2", "file": "page-099.png"}]
+        with patch("central_v2.backend.routes.image_validation.legacy_server_active", return_value=False):
+            job = self.wait_job(dispatch_post("/api/images/validation/apply-identical",
+                {**self.context, "chapter": "1", "file": "page-003.png", "targets": targets}, self.root))
+        self.assertEqual(job["status"], "completed", job["error"])
+        self.assertTrue((self.chapter / "page-003_old.png").is_file())
+        self.assertTrue((second / "page-099_old.png").is_file())
+        with Image.open(duplicate) as image:
+            self.assertEqual(image.width, 720)
+
+    def test_identical_group_rejects_changed_selection_before_any_write(self):
+        second = self.chapter.parent / "2"
+        second.mkdir()
+        for number in (1, 2):
+            Image.new("RGB", (720, 41), "white").save(second / f"page-{number:03}.png")
+        duplicate = second / "page-099.png"
+        duplicate.write_bytes((self.chapter / "page-003.png").read_bytes())
+        self.wait_job(analyze_response({**self.context, "chapters": ["1", "2"]}, self.root))
+        duplicate.write_bytes(b"changed")
+        targets = [{"chapter": "1", "file": "page-003.png"},
+                   {"chapter": "2", "file": "page-099.png"}]
+        with patch("central_v2.backend.routes.image_validation.legacy_server_active", return_value=False):
+            response = dispatch_post("/api/images/validation/apply-identical",
+                {**self.context, "chapter": "1", "file": "page-003.png", "targets": targets}, self.root)
+        self.assertEqual(response.status, 400)
+        self.assertFalse((self.chapter / "page-003_old.png").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ from ultralytics import YOLO
 from .styled_balloon_detector import (
     ALGORITHM, CONFIDENCE, IOU, MODEL_FILE, MODEL_REPO, MODEL_REVISION, detect_page,
 )
+from .level3_worker_process import write_page_progress
 
 
 def run(request: Path) -> None:
@@ -24,13 +25,15 @@ def run(request: Path) -> None:
     }:
         raise RuntimeError("O segmentador carregado não reconhece a classe balloon.")
     excluded_regions = payload.get("excluded_regions", {})
-    pages = [
-        detect_page(
+    pages = []
+    images = payload["images"]
+    for index, path in enumerate(images, 1):
+        pages.append(detect_page(
             Path(path), model, cv2, np,
             excluded_bboxes=excluded_regions.get(Path(path).name, []),
-        )
-        for path in payload["images"]
-    ]
+        ))
+        if payload.get("progress"):
+            write_page_progress(Path(payload["progress"]), index, len(images))
     candidates = [candidate for page in pages for candidate in page["styled_balloon_candidates"]]
     suppressed = sum(page["suppressed_by_prior_identification"] for page in pages)
     candidate_types = {}

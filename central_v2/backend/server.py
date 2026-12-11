@@ -10,9 +10,14 @@ HOST = "127.0.0.1"
 PORT = 8090
 
 
+class CentralHTTPServer(ThreadingHTTPServer):
+    # The home page requests dozens of CSS and module files at once.
+    request_queue_size = 128
+
+
 def main():
     with server_session():
-        server = ThreadingHTTPServer((HOST, PORT), Handler)
+        server = CentralHTTPServer((HOST, PORT), Handler)
         emit("INFO", "servidor iniciado", component="SERVER",
              url=f"http://{HOST}:{PORT}", health=f"http://{HOST}:{PORT}/health")
 

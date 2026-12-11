@@ -79,6 +79,7 @@ test('confirmation distinguishes reprocess from ordinary execution', async () =>
     '/_app/state/context.js': `
       export function getContext() { return { provider: 'comix', manga: 'work' }; }`,
     '/_app/api/textoff.js': `
+      export async function startLevel1Exception() { throw new Error('unexpected exception'); }
       export async function startMergedTextoff(...args) {
         globalThis.testState.requests.push(args);
         return { job: { id: 'job' } };

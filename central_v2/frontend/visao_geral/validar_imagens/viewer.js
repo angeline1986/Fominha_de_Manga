@@ -2,7 +2,7 @@ import { validationImageUrl } from "/_app/api/image_validation.js";
 import { iconMarkup } from "/_shared/icons/icons.js";
 import { bindFocusMode } from "/_shared/focus_mode/focus_mode.js";
 
-export function createValidationViewer({ onBack, onApply }) {
+export function createValidationViewer({ onBack, onApply, onApplyGroup, matching }) {
   const element = document.createElement("section");
   element.className = "image-validation image-validation-viewer";
   let zoom = 100;
@@ -79,6 +79,7 @@ export function createValidationViewer({ onBack, onApply }) {
     disposeFocus = bindFocusMode(element, { button: focus, active: focused });
 
     for (const image of row.images) {
+      const copies = matching(row.chapter, image);
       const proposedHeight = Math.max(1, Math.round(image.height * row.dominant_width / image.width));
       const section = document.createElement("article");
       section.className = "image-validation-divergence";
@@ -131,6 +132,14 @@ export function createValidationViewer({ onBack, onApply }) {
       apply.textContent = "Aplicar solução proposta";
       apply.addEventListener("click", () => onApply(row.chapter, image));
       actions.append(note, apply);
+      if (copies.length > 1) {
+        const group = document.createElement("button");
+        group.className = "btn primary";
+        group.type = "button";
+        group.textContent = `Aplicar às ${copies.length} cópias idênticas`;
+        group.addEventListener("click", () => onApplyGroup(row.chapter, image));
+        actions.append(group);
+      }
       section.append(actions);
       workspace.append(section);
     }

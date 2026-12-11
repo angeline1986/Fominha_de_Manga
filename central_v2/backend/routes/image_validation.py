@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 from central_v2.backend.jobs.manager import submit
+from central_v2.backend.orchestration.image_validation_identical import apply_group, validate_group
 from central_v2.backend.routes.response import RouteResponse
 from central_v2.backend.state.image_validation import (
     analyze, catalog, chapter_directories, read_chapter, record_application,
@@ -153,3 +154,27 @@ def apply_response(payload: object, output_root: Path) -> RouteResponse:
         return _json({"error": str(exc)}, 400)
     except (OSError, json.JSONDecodeError):
         return _json({"error": "Não foi possível iniciar a correção."}, 500)
+
+
+def apply_identical_response(payload: object, output_root: Path) -> RouteResponse:
+    try:
+        if not isinstance(payload, dict):
+            raise ValueError("Solicitação inválida.")
+        manga, _, _ = _context(payload, output_root)
+        chapter, filename = payload.get("chapter"), payload.get("file")
+        if not isinstance(chapter, str) or not isinstance(filename, str):
+            raise ValueError("Capítulo ou página inválida.")
+        targets = validate_group(manga, chapter, filename, payload.get("targets"))
+        if legacy_server_active():
+            raise ValueError("Feche a Central V1 antes de aplicar a correção na V2.")
+
+        def operation(progress, _job_id):
+            if legacy_server_active():
+                raise ValueError("Central V1 ativa; correção cancelada por segurança.")
+            return apply_group(manga, chapter, filename, targets, progress)
+
+        return _json({"job": submit(operation, total=len(targets))}, 202)
+    except (TypeError, ValueError, KeyError) as exc:
+        return _json({"error": str(exc)}, 400)
+    except (OSError, json.JSONDecodeError):
+        return _json({"error": "Não foi possível iniciar a correção em lote."}, 500)

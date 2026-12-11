@@ -112,7 +112,8 @@ def _run(job_id: str, operation, component: str | None = None) -> None:
              resultado=summary, **summary_fields)
 
 
-def submit(operation, total: int = 0, component: str | None = None, *, job_id=None) -> dict:
+def submit(operation, total: int = 0, component: str | None = None, *, job_id=None,
+           context: dict | None = None) -> dict:
     job_id = job_id or uuid.uuid4().hex
     if (not isinstance(job_id, str) or len(job_id) != 32
             or any(char not in "0123456789abcdef" for char in job_id)):
@@ -122,6 +123,7 @@ def submit(operation, total: int = 0, component: str | None = None, *, job_id=No
         "progress": {"completed": 0, "total": total, "value": 0, "max": total,
                      "percent": 0, "message": "Na fila para execução"},
         "results": [], "error": "", "created_at": _now(), "updated_at": _now(),
+        "context": dict(context) if context else None,
         "_component": component,
     }
     with _lock:

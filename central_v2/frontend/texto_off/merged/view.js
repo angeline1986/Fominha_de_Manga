@@ -14,7 +14,7 @@ const FILTERS = [
 
 export function createMergedView(onExecute, { title = "Texto Off — Merged", executeLabel, mode,
   description = "", onInspect, comparisonMode, comparisonScope = "",
-  showExecute = true, selectionEnabled = true } = {}) {
+  showExecute = true, selectionEnabled = true, pendingAcFilter = false } = {}) {
   const element = document.createElement("section");
   element.className = "auto-merge-page textoff-merged-page";
   if (mode === "overview") element.classList.add("cleaner-overview");
@@ -43,7 +43,8 @@ export function createMergedView(onExecute, { title = "Texto Off — Merged", ex
   if (progress) element.querySelector(".auto-merge-toolbar").after(progress.element);
   let state = { status: "idle", chapters: [], manga: null, busy: false };
   let selectedFilter = mode === "level3" ? "map" : "pending";
-  const stageFilters = mode === "overview" ? createStageFilters(filters, () => { pagination.reset(); draw(); }) : null;
+  const stageFilters = mode === "overview" ? createStageFilters(filters, () => { pagination.reset(); draw(); },
+    { includePendingAc: pendingAcFilter }) : null;
   if (stageFilters) filters.className = "cleaner-filter-groups";
 
   function matches(row) {

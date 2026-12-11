@@ -184,7 +184,7 @@ def process(source_dir: Path, level1_dir: Path, output_dir: Path,
                              "mask_pixels": mask_pixels, "changed_pixels": changed, **provenance,
                              "changed_outside_mask": outside, **protection})
         if progress_path:
-            _atomic_json(progress_path, {"percent": round(index * 95 / len(sources)),
+            _atomic_json(progress_path, {"percent": round(analyzed_total * 95 / len(candidate_pages)),
                 "detail": progress_detail(analyzed_total, len(candidate_pages), source.name, protection)})
     result = build_report(started, model, model_path, device, analyzed_total,
                           len(sources), page_results, protection_totals,

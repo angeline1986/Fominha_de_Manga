@@ -11,6 +11,7 @@ import numpy as np
 from central_v2.backend.orchestration.textoff_merged import level1_cleaner
 from central_v2.backend.orchestration.textoff_merged.transparency_artifacts import (
     LEVEL1_ARTIFACT_ALGORITHM, _bind_mask_labels, _transparent_balloon_masks,
+    save_deferred_artifacts,
 )
 
 
@@ -125,6 +126,42 @@ class MergedLevel1AdapterTests(unittest.TestCase):
         self.assertGreater(np.count_nonzero(labels == 2), 0)
         self.assertEqual(labels[30, 30], 1)
         self.assertTrue(combined[30, 30])
+
+    def test_fully_overlapping_detection_is_recorded_for_diagnosis(self):
+        polygon = np.array([[10, 10], [40, 10], [40, 40], [10, 40]])
+        prediction = SimpleNamespace(masks=SimpleNamespace(xy=[polygon, polygon]))
+        image = np.full((60, 60, 3), 255, dtype=np.uint8)
+        skipped = []
+        with patch(
+            "central_v2.backend.orchestration.textoff_merged.transparency_artifacts.policy.measure_transparency",
+            return_value={"transparent": True},
+        ):
+            labels, _combined, mapping = _transparent_balloon_masks(
+                image, np.zeros((60, 60), dtype=np.uint8), prediction, cv2, np, skipped=skipped,
+            )
+        self.assertEqual(list(mapping), [1])
+        self.assertEqual(skipped, [(2, [10, 10, 31, 31])])
+        self.assertGreater(np.count_nonzero(labels == 1), 0)
+
+    def test_count_mismatch_reports_counts_and_ignored_detection(self):
+        polygon = np.array([[10, 10], [40, 10], [40, 40], [10, 40]])
+        prediction = SimpleNamespace(masks=SimpleNamespace(xy=[polygon, polygon]))
+        model = SimpleNamespace(task="segment", names={0: "balloon"},
+                                predict=lambda **_kwargs: [prediction])
+        source = Path("page-061-065.png")
+        report = {"pages": [{"source": source.name, "transparent_balloons": [
+            {"balloon": 1, "bbox": [10, 10, 31, 31]},
+            {"balloon": 2, "bbox": [10, 10, 31, 31]},
+        ]}]}
+        with (patch("huggingface_hub.hf_hub_download", return_value="model.pt"),
+              patch("ultralytics.YOLO", return_value=model),
+              patch("cv2.imread", side_effect=[np.full((60, 60, 3), 255, dtype=np.uint8),
+                                                np.zeros((60, 60), dtype=np.uint8)]),
+              patch("central_v2.backend.orchestration.textoff_merged.transparency_artifacts.policy.measure_transparency",
+                    return_value={"transparent": True})):
+            with self.assertRaisesRegex(RuntimeError, "relatório=2 balões, máscaras=1") as failure:
+                save_deferred_artifacts([source], [Path("raw-mask.png")], Path("."), report)
+        self.assertIn("sem pixels livres=[(2, [10, 10, 31, 31])]", str(failure.exception))
 
 
 if __name__ == "__main__":
