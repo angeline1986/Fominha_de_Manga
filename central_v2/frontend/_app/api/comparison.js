@@ -25,3 +25,10 @@ export function comparisonImageUrl(context, page, side) {
   const query = comparisonParams(context, { page: page.id, version: page.version, side });
   return `/api/textoff/comparison/image?${query}`;
 }
+
+export function sensitivityImageUrl(context, page, percent) {
+  const query = comparisonParams(context, {
+    page: page.id, version: page.version, side: "sensitized", sensitivity: percent,
+  });
+  return `/api/textoff/comparison/image?${query}`;
+}

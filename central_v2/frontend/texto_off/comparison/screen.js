@@ -13,6 +13,8 @@ import { createPageNavigation } from "/texto_off/comparison/page_navigation.js";
 import { bindComparisonPreview } from "/texto_off/comparison/screen_preview.js";
 import { loadCheckTypes } from "/texto_off/comparison/screen_check_types.js";
 import { bindPanelChooser } from "/texto_off/comparison/panel_chooser.js";
+import { bindSensitivity } from "/texto_off/comparison/sensitivity.js";
+import { drawComparisonState } from "/texto_off/comparison/screen_status.js";
 
 export function createComparisonScreen(context, onBack) {
   const mode = comparisonModeConfig(context.comparisonMode);
@@ -41,6 +43,7 @@ export function createComparisonScreen(context, onBack) {
   const checkTypes = new Map();
   const dirtyPages = new Set();
   const checkImageRefreshRetries = new Set();
+  let sensitivity;
   const slider = createSlider(canvas, (nextState, error) => {
     canvas.setAttribute("aria-busy", String(nextState === "loading"));
     element.querySelectorAll("[data-zoom]").forEach((button) => { button.disabled = nextState !== "ready"; });
@@ -48,11 +51,12 @@ export function createComparisonScreen(context, onBack) {
       activeImageIndex = null; pageState = "error"; state.textContent = error;
       refreshCheckImagesOnce();
     }
-    else if (nextState === "ready") { activeImageIndex = index; pageState = "ready"; state.textContent = ""; catalog.render?.(); }
+    else if (nextState === "ready") { activeImageIndex = index; pageState = "ready"; state.textContent = ""; catalog.render?.(); sensitivity?.onReady(); }
     drawState();
   }, context.comparisonMode);
   const panelChooser = context.comparisonMode === "before_after"
     ? bindPanelChooser(element, slider, context.viewState?.visiblePanels) : null;
+  sensitivity = bindSensitivity(element, slider, context);
   const createCatalog = context.comparisonMode === "solid" ? createSolidCatalog
     : ["degrade", "suave", "artistico"].includes(context.comparisonMode)
     ? createDegradeContext : createResidueCatalog;
@@ -98,12 +102,7 @@ export function createComparisonScreen(context, onBack) {
   const disposeViewTools = context.comparisonMode === "degrade" ? bindDegradeViewTools(query(".comparison-canvas-controls"), slider) : () => {};
   document.body.append(preview);
 
-  function drawState() {
-    state.hidden = pageState === "ready";
-    if (pageState === "loading" && !state.textContent) state.textContent = "Carregando imagens da comparação…";
-    if (pageState === "empty") state.textContent = "Nenhum resultado atual disponível para comparação.";
-    if (pageState === "error" && !state.textContent) state.textContent = "Não foi possível carregar a comparação.";
-  }
+  const drawState = () => drawComparisonState(state, pageState);
   function selectPage(next) {
     preview.hidden = true;
     if (next === index && activeImageIndex === next) return;
@@ -115,6 +114,7 @@ export function createComparisonScreen(context, onBack) {
     state.textContent = "Carregando imagens da comparação…"; pageState = "loading"; drawState();
     query("[data-summary]").textContent = `Cap. ${context.chapter} · ${page.name} · ${index + 1} de ${pages.length}`;
     catalog.setPage(page.name);
+    sensitivity?.setPage(page);
     query("[data-focus-count]").textContent = `${index + 1} / ${pages.length}`;
     query("[data-prev]").disabled = index === 0;
     query("[data-next]").disabled = index >= pages.length - 1;
@@ -190,7 +190,7 @@ export function createComparisonScreen(context, onBack) {
     element.removeEventListener("click", onZoom);
     element.removeEventListener("click", onMove); element.removeEventListener("click", onPanel);
     element.removeEventListener("keydown", onKeyDown);
-    catalog.dispose(); panelChooser?.dispose(); slider.dispose(); disposeFocus();
+    catalog.dispose(); panelChooser?.dispose(); sensitivity?.dispose(); slider.dispose(); disposeFocus();
     restorePreview?.dispose();
     disposeViewTools();
   }

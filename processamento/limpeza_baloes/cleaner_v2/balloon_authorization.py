@@ -15,7 +15,8 @@ BALLOON_INTERIOR_ERODE_RATIO=0.025
 BALLOON_INTERIOR_ERODE_MIN=2
 BALLOON_INTERIOR_ERODE_MAX=8
 
-def apply_balloon_authorization(source_images, output_dir, report_path, *, progress_job=None, chapter_name=None):
+def apply_balloon_authorization(source_images, output_dir, report_path, *, progress_job=None,
+                                chapter_name=None, secondary_ratio_threshold=None):
     try:
         import cv2
         import numpy as np
@@ -81,7 +82,9 @@ def apply_balloon_authorization(source_images, output_dir, report_path, *, progr
                     if np.count_nonzero(interior):
                         bm=interior
                 balloon_masks.append(bm)
-                metrics=measure_transparency(original,bm,cleaner_mask)
+                gate_options=({"secondary_ratio_threshold": secondary_ratio_threshold}
+                              if secondary_ratio_threshold is not None else {})
+                metrics=measure_transparency(original,bm,cleaner_mask,**gate_options)
                 if metrics["transparent"]:
                     x,y,w,h=cv2.boundingRect(pts)
                     transparent_mask|=bm>0

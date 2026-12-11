@@ -1,6 +1,7 @@
 import { iconMarkup } from "/_shared/icons/icons.js";
 import { pageNavigationMarkup } from "/texto_off/comparison/page_navigation.js";
 import { panelChooserMarkup } from "/texto_off/comparison/panel_chooser.js";
+import { sensitivityMarkup } from "/texto_off/comparison/sensitivity.js";
 
 export function comparisonScreenMarkup(mode, comparisonMode) {
   return `<header class="comparison-page-heading">${mode.heading}</header>
@@ -16,6 +17,7 @@ export function comparisonScreenMarkup(mode, comparisonMode) {
           <div class="comparison-canvas-title"><strong>${mode.title}</strong><span data-summary></span></div>
           <div class="comparison-canvas-controls">
             ${panelChooserMarkup(comparisonMode)}
+            ${sensitivityMarkup(comparisonMode)}
             <div class="zoom-control comparison-zoom" aria-label="Controles de zoom">
               <button type="button" data-zoom="-" aria-label="Diminuir zoom">−</button>
               <output data-zoom-value aria-live="polite">40%</output>

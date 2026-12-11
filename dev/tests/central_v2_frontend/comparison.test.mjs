@@ -31,7 +31,10 @@ class Element {
     }
     return [];
   }
-  append(value) { this.child = value; }
+  append(value) {
+    this.child = value; value.parent = this;
+    if (this.panels && value.className?.includes('comparison-image-panel')) this.panels.push(value);
+  }
   prepend(value) { this.firstChild = value; }
   replaceChildren(...children) { this.children = children; }
   setAttribute(key, value) { this.attrs[key] = value; }
@@ -45,7 +48,10 @@ class Element {
   releasePointerCapture() { this.capture = null; }
   focus() {}
   closest() { return this.canvas || null; }
-  remove() { this.removed = true; }
+  remove() {
+    this.removed = true;
+    if (this.parent?.panels) this.parent.panels.splice(this.parent.panels.indexOf(this), 1);
+  }
 }
 
 async function setup(mode = 'before_after', sizes = Array.from({ length: mode === 'before_after' ? 4 : 2 }, () => [400, 600])) {
@@ -126,6 +132,22 @@ test('Auto-Cleaner Passos 1 e 2 render exactly their two contract panels', async
     assert.equal(env.slider.getImageMetrics().mode, mode);
     env.slider.dispose();
   }
+});
+
+test('changing Level I sensitivity adds a synchronized third panel and restores the pair', async () => {
+  const env = await setup('level1', [[400, 600], [400, 600], [400, 600]]);
+  await env.slider.load(['original', 'level1']);
+  const frame = env.viewport.child.child;
+  await env.slider.setSensitivity('sensitivity-2', '2%');
+  assert.equal(frame.panels.length, 3);
+  assert.equal(frame.style.width, '516px');
+  assert.match(frame.child.innerHTML, /SENSIBILIZADO/);
+  env.slider.zoom(1);
+  assert.equal(frame.panels[2].style.width, '400px');
+  env.slider.clearSensitivity();
+  assert.equal(frame.panels.length, 2);
+  assert.equal(frame.style.width, '818px');
+  env.slider.dispose();
 });
 
 test('Antes & Depois shows the four stages, including an unavailable final', async () => {

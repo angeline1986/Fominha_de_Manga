@@ -1,5 +1,6 @@
 """Read-only Auto-Cleaner comparison endpoints."""
 import mimetypes
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from .response import RouteResponse
@@ -15,6 +16,7 @@ from central_v2.backend.orchestration.textoff_merged.residue_occurrences import 
 from central_v2.backend.orchestration.textoff_merged.stages import stage_chapter
 from central_v2.backend.orchestration.textoff_merged.auto_cleaner_check import check_occurrence_counts
 from .special_degrade_review import degrade_comparison_response
+from central_v2.backend.orchestration.textoff_merged.sensitivity_preview import preview_bytes
 from central_v2.backend.orchestration.textoff_merged.special_smooth_review import (
     suave_comparison_response,
 )
@@ -62,9 +64,11 @@ def comparison_response(query: dict, output_root: Path, *, image=False) -> Route
                 "experimental": step in {"3", "4"},
             }))
         side, index = _value(query, "side"), _value(query, "page")
+        sensitivity = (side == "sensitized" and step == "1" and layout == "pair"
+                       and _value(query, "comparisonMode") == "level1")
         allowed_sides = ({"original", "level1", "level2", "final"} if quad else
                          {"original", "level1", "level2"} if triptych else {"before", "after"})
-        if side not in allowed_sides or not isinstance(index, str) or not index.isdecimal():
+        if (side not in allowed_sides and not sensitivity) or not isinstance(index, str) or not index.isdecimal():
             raise ValueError("Imagem de comparação inválida.")
         number = int(index)
         version = _value(query, "version")
@@ -82,13 +86,22 @@ def comparison_response(query: dict, output_root: Path, *, image=False) -> Route
             ordinal, pair = matches[0]
             if number != ordinal + 1:
                 raise ValueError("Resultado indisponível ou desatualizado.")
+        if sensitivity:
+            try:
+                percent = Decimal(_value(query, "sensitivity"))
+            except (InvalidOperation, TypeError):
+                raise ValueError("Sensibilidade inválida.") from None
+            if (not percent.is_finite() or percent < Decimal("0.5") or percent > Decimal("20")
+                    or percent * 2 != int(percent * 2)):
+                raise ValueError("Sensibilidade fora do intervalo permitido.")
+            return RouteResponse(200, preview_bytes(pair, float(percent)), "image/png")
         path = pair[side]
         if path is None:
             raise ValueError("Consolidado Final indisponível.")
         return RouteResponse(200, path.read_bytes(), mimetypes.guess_type(path.name)[0] or "image/png")
     except (ValueError, TypeError):
         return RouteResponse(404, _json({"error": "Comparação indisponível para este capítulo e passo."}))
-    except OSError:
+    except (OSError, RuntimeError):
         return RouteResponse(500, _json({"error": "Não foi possível carregar a comparação."}))
 
 

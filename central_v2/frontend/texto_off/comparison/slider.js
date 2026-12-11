@@ -14,6 +14,7 @@ export function createSlider(viewport, onState, comparisonMode) {
   const panels = [...frame.querySelectorAll(".comparison-image-panel")];
   const holders = panels.map((panel) => panel.querySelector(".comparison-image-holder"));
   let images = [], zoom = 0.4, width = 0, height = 0, ready = false, revision = 0, disposed = false;
+  let sensitivityPanel = null, sensitivityRevision = 0;
   let overlay = null, interactionMode = "normal";
   let view = "dual", rulers = false;
   let visiblePanels = new Set(panelsConfig.map(([key]) => key));
@@ -36,9 +37,17 @@ export function createSlider(viewport, onState, comparisonMode) {
     frame.classList.toggle("has-rulers", rulers);
   }
   function clearImages() {
+    clearSensitivity();
     images.forEach((image) => { if (image) { image.removeAttribute("src"); image.remove(); } });
     holders.forEach((holder) => holder.replaceChildren());
     images = [];
+  }
+  function clearSensitivity() {
+    sensitivityRevision++;
+    if (!sensitivityPanel) return;
+    sensitivityPanel.remove(); sensitivityPanel = null;
+    panels.pop(); holders.pop();
+    layout();
   }
   function mountOverlay() {
     if (!overlay || !ready) return;
@@ -92,6 +101,36 @@ export function createSlider(viewport, onState, comparisonMode) {
       }
     },
     zoom(value) { zoom = Math.max(0.2, Math.min(2, value)); layout(); return zoom; },
+    async setSensitivity(url, label) {
+      if (comparisonMode !== "level1") return;
+      clearSensitivity();
+      if (!url || !ready) return;
+      const request = sensitivityRevision;
+      const image = new Image();
+      image.alt = `Imagem Sensibilizado ${label}`;
+      image.draggable = false; image.src = url;
+      try {
+        await image.decode();
+        if (disposed || request !== sensitivityRevision) return;
+        if (image.naturalWidth !== width || image.naturalHeight !== height) {
+          throw new Error("A prévia sensibilizada tem dimensões diferentes da imagem original.");
+        }
+        const panel = document.createElement("figure");
+        panel.className = "comparison-image-panel comparison-sensitivity-panel";
+        panel.innerHTML = `<figcaption><strong>SENSIBILIZADO</strong><small>${label}</small></figcaption>
+          <div class="comparison-image-holder"></div>`;
+        image.className = "comparison-image";
+        const holder = panel.querySelector(".comparison-image-holder");
+        holder.replaceChildren(image);
+        frame.append(panel); sensitivityPanel = panel;
+        panels.push(panel); holders.push(holder); layout();
+      } catch (error) {
+        if (request === sensitivityRevision && !disposed) {
+          throw new Error("Não foi possível gerar a prévia sensibilizada.");
+        }
+      }
+    },
+    clearSensitivity,
     setView(value) {
       if (!["dual", "before", "after"].includes(value) || panels.length !== 2) return;
       view = value; layout();

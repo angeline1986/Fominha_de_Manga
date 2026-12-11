@@ -78,6 +78,24 @@ class ComparisonTests(unittest.TestCase):
         (self.level1 / "clean/page_clean.png").write_bytes(b"reprocessed")
         self.assertEqual(self.request(side="after", page="0", version=page["version"]).status, 404)
 
+    def test_sensitivity_preview_is_bound_to_page_version_and_half_percent_steps(self):
+        from unittest.mock import patch
+        from central_v2.backend.routes import textoff_comparison
+
+        page = json.loads(self.request().body)["pages"][0]
+        options = dict(side="sensitized", page=page["id"], version=page["version"],
+                       comparisonMode="level1", layout="pair")
+        with patch.object(textoff_comparison, "preview_bytes", return_value=b"preview") as render:
+            result = self.request(**options, sensitivity="12.5")
+            self.assertEqual((result.status, result.body, result.content_type),
+                             (200, b"preview", "image/png"))
+            self.assertEqual(render.call_args.args[1], 12.5)
+            for percent in ("0", "12.3", "20.5", "NaN"):
+                self.assertEqual(self.request(**options, sensitivity=percent).status, 404)
+            self.assertEqual(self.request(**{**options, "version": "old"},
+                                          sensitivity="2").status, 404)
+            self.assertEqual(self.request("2", **options, sensitivity="2").status, 404)
+
     def test_stage_two_uses_level_one_and_requires_current_predecessor(self):
         target = self.manga / "FLUXO_SECUNDARIO/04_TEXTO_OFF" / LEVEL2 / "1"
         (target / "json").mkdir(parents=True)

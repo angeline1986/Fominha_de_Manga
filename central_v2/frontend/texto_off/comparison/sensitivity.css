@@ -1,0 +1,5 @@
+.comparison-sensitivity { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-primary-hover); font-size: var(--font-size-small); }
+.comparison-sensitivity input { width: 115px; accent-color: var(--color-primary); cursor: pointer; }
+.comparison-sensitivity output { min-width: 35px; font-weight: var(--font-weight-bold); text-align: right; }
+.comparison-sensitivity small { max-width: 155px; overflow: hidden; color: var(--color-text-muted); text-overflow: ellipsis; }
+.comparison-sensitivity-panel figcaption small { font-weight: var(--font-weight-semibold); }

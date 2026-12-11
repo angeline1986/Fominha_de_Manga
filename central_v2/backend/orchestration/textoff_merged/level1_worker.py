@@ -47,10 +47,12 @@ def run(request: dict) -> None:
         images, output_dir, report_path,
         progress_job=_Progress(progress_path, str(request.get("chapter") or "")),
         chapter_name=str(request.get("chapter") or ""),
+        secondary_ratio_threshold=request.get("secondary_ratio_threshold"),
     )
     if len(images) != len(raw_masks):
         raise ValueError("O lote de máscaras brutas não corresponde às imagens.")
-    save_deferred_artifacts(images, raw_masks, output_dir, report)
+    if not request.get("preview_only"):
+        save_deferred_artifacts(images, raw_masks, output_dir, report)
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
 
 

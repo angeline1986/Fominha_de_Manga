@@ -83,13 +83,16 @@ def panel_cleaner_command(input_dir: Path, output_dir: Path, progress_file: Path
 
 
 def run_balloon_authorization(images, output_dir, raw_masks, report_path, work,
-                              progress_job=None, chapter_name=None):
+                              progress_job=None, chapter_name=None, *,
+                              secondary_ratio_threshold=None, preview_only=False):
     request_path, progress_path = work / "authorization-request.json", work / "authorization-progress.json"
     request_path.write_text(json.dumps({
         "images": [str(path.resolve()) for path in images],
         "output_dir": str(output_dir.resolve()), "raw_masks": [str(path.resolve()) for path in raw_masks],
         "report_path": str(report_path.resolve()), "progress_path": str(progress_path.resolve()),
         "chapter": str(chapter_name or ""),
+        "secondary_ratio_threshold": secondary_ratio_threshold,
+        "preview_only": preview_only,
     }), encoding="utf-8")
     command = [str(python_for("merged_nivel_i")), "-m",
                "central_v2.backend.orchestration.textoff_merged.level1_worker",

@@ -43,10 +43,13 @@ test('Comparar Capítulo composes real catalog facade, state, and page list', as
         { id: 'page-1', name: 'page-001.png', version: 'v1' },
       ] }; }
       export function comparisonImageUrl(context, page, side) { return page.id + ':' + side; }
+      export function sensitivityImageUrl(context, page, percent) {
+        return page.id + ':sensitized:' + percent;
+      }
     `,
     '/texto_off/comparison/slider.js': `
       export function createSlider(canvas, onState) { return {
-        mountAfterOverlay() {}, load() { onState('ready'); }, setMode() {}, zoom() {},
+        mountAfterOverlay() {}, load() { onState('ready'); }, setMode() {}, zoom() {}, clearSensitivity() {},
         setInteractionMode() {}, getImageMetrics() { return {}; }, dispose() {},
       }; }
     `,

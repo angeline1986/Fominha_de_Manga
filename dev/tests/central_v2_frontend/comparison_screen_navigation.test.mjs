@@ -39,13 +39,16 @@ test('comparison initially loads, loads another page, and ignores selecting the 
       export function comparisonImageUrl(context, page, side) {
         return side === 'final' && page.final_available === false ? null : page.id + ':' + side;
       }
+      export function sensitivityImageUrl(context, page, percent) {
+        return page.id + ':sensitized:' + percent;
+      }
     `,
     '/texto_off/comparison/slider.js': `
       export function createSlider(canvas, onState) {
         const calls = [];
         globalThis.testHooks.sliderCalls = calls;
         return { load(images, status) { calls.push([images, status]); onState('loading'); onState('ready'); },
-          zoom() {}, getImageMetrics() { return {}; }, dispose() {} };
+          zoom() {}, clearSensitivity() {}, getImageMetrics() { return {}; }, dispose() {} };
       }
     `,
     '/texto_off/comparison/model.js': `

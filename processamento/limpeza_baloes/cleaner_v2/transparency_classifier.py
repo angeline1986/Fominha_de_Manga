@@ -12,7 +12,8 @@ SECONDARY_NONWHITE_LAB_DISTANCE = 8.0
 SECONDARY_NONWHITE_RATIO_THRESHOLD = 0.01
 
 
-def measure_transparency(image_bgr, interior_mask, raw_cleaner_mask=None) -> dict:
+def measure_transparency(image_bgr, interior_mask, raw_cleaner_mask=None, *,
+                         secondary_ratio_threshold=SECONDARY_NONWHITE_RATIO_THRESHOLD) -> dict:
     """Detect visible scene variation inside a balloon, ignoring dark lettering."""
     import cv2
     import numpy as np
@@ -41,7 +42,8 @@ def measure_transparency(image_bgr, interior_mask, raw_cleaner_mask=None) -> dic
     transparent = primary_transparent
     if not primary_transparent and raw_cleaner_mask is not None:
         secondary = measure_background_safety_gate(
-            image_bgr, interior_mask, raw_cleaner_mask
+            image_bgr, interior_mask, raw_cleaner_mask,
+            nonwhite_ratio_threshold=secondary_ratio_threshold,
         )
         transparent = secondary["suspected_transparency"]
 
@@ -61,7 +63,8 @@ def measure_transparency(image_bgr, interior_mask, raw_cleaner_mask=None) -> dic
     return result
 
 
-def measure_background_safety_gate(image_bgr, interior_mask, raw_cleaner_mask) -> dict:
+def measure_background_safety_gate(image_bgr, interior_mask, raw_cleaner_mask, *,
+                                   nonwhite_ratio_threshold=SECONDARY_NONWHITE_RATIO_THRESHOLD) -> dict:
     import cv2
     import numpy as np
 
@@ -93,7 +96,7 @@ def measure_background_safety_gate(image_bgr, interior_mask, raw_cleaner_mask) -
         return {
             "analysis_pixels": analysis_pixels,
             "nonwhite_ratio": 0.0,
-            "threshold": SECONDARY_NONWHITE_RATIO_THRESHOLD,
+            "threshold": nonwhite_ratio_threshold,
             "suspected_transparency": False,
         }
 
@@ -104,8 +107,8 @@ def measure_background_safety_gate(image_bgr, interior_mask, raw_cleaner_mask) -
     return {
         "analysis_pixels": analysis_pixels,
         "nonwhite_ratio": round(nonwhite_ratio, 5),
-        "threshold": SECONDARY_NONWHITE_RATIO_THRESHOLD,
+        "threshold": nonwhite_ratio_threshold,
         "suspected_transparency": bool(
-            nonwhite_ratio >= SECONDARY_NONWHITE_RATIO_THRESHOLD
+            nonwhite_ratio >= nonwhite_ratio_threshold
         ),
     }

@@ -65,6 +65,11 @@ class CleanerV2TransparencyClassifierTests(unittest.TestCase):
             result["background_safety_gate"]["threshold"],
         )
 
+        relaxed = measure_transparency(image, self.mask, raw_mask,
+                                       secondary_ratio_threshold=0.04)
+        self.assertFalse(relaxed["transparent"])
+        self.assertEqual(relaxed["background_safety_gate"]["threshold"], 0.04)
+
     def test_without_raw_mask_preserves_legacy_primary_decision(self):
         image = np.full((240, 320, 3), 255, dtype=np.uint8)
         image[105:130, 145:175] = (220, 220, 220)
