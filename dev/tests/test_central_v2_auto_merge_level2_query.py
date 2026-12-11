@@ -70,6 +70,18 @@ class Level2ResidualQueryTests(QueryFixtures, unittest.TestCase):
         rows = json.loads(self.query().body)['chapters']
         self.assertEqual(rows, [])
 
+    def test_whole_chapter_residual_without_level1_artifacts_is_eligible(self):
+        self.stage(kind='partial', total_height=100, artifacts=[],
+                   pending_segments=[{'global_start': 0, 'global_end': 100}])
+
+        rows = json.loads(self.query().body)['chapters']
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['chapter'], '1')
+        self.assertEqual(rows[0]['level1_artifacts'], 0)
+        self.assertTrue(rows[0]['eligible'])
+        self.assertEqual(rows[0]['residual_height'], 100)
+
     def test_official_merge_excludes_chapter_from_level2_residual_table(self):
         stage, _ = self.stage(
             kind='partial',

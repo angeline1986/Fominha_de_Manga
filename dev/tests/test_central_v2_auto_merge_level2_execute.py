@@ -20,7 +20,7 @@ class Level2ExecutionTests(unittest.TestCase):
             )
         self.assertEqual(response.status, 400)
 
-    def make_chapter(self, root, with_safe_band):
+    def make_chapter(self, root, with_safe_band, with_level1_artifact=True):
         manga = Path(root) / 'comix' / 'Synthetic'
         chapter = manga / 'IMG' / '1'
         chapter.mkdir(parents=True)
@@ -35,14 +35,17 @@ class Level2ExecutionTests(unittest.TestCase):
 
         level1_dir = manga / 'FLUXO_SECUNDARIO' / '01_MERGE_PROCESSAMENTO' / 'AUTO_MERGE' / '1'
         level1_dir.mkdir(parents=True)
-        Image.new('RGB', (32, 100), (40, 80, 120)).save(level1_dir / 'auto-001.png')
+        if with_level1_artifact:
+            Image.new('RGB', (32, 100), (40, 80, 120)).save(level1_dir / 'auto-001.png')
         manifest = {
             'schema_version': 1,
             'algorithm': 'auto_merge_level1_resolved_segments',
             'chapter': '1',
             'total_height': 14100,
-            'artifacts': [{'file': 'auto-001.png', 'global_start': 0, 'global_end': 100}],
-            'pending_segments': [{'global_start': 100, 'global_end': 14100}],
+            'artifacts': [{'file': 'auto-001.png', 'global_start': 0, 'global_end': 100}]
+                         if with_level1_artifact else [],
+            'pending_segments': [{'global_start': 100 if with_level1_artifact else 0,
+                                  'global_end': 14100}],
         }
         manifest_path = level1_dir / 'auto-merge-manifest.json'
         manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
@@ -98,6 +101,19 @@ class Level2ExecutionTests(unittest.TestCase):
             self.assertEqual(manifest['algorithm'], 'merge_auto_level2_composition_v2')
             self.assertEqual([item['source_stage'] for item in manifest['outputs']],
                              ['auto_merge', 'level2', 'level2'])
+
+    def test_whole_chapter_residual_promotes_only_level2_artifacts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manga, chapter, _ = self.make_chapter(temporary, True, with_level1_artifact=False)
+
+            result = self.run_level2(manga)
+
+            self.assertEqual(result['status'], 'promoted')
+            self.assertTrue(v3.is_chapter_merged(chapter))
+            official = v3.merge_output_dir(chapter)
+            manifest = json.loads((official / 'merge-manifest.json').read_text())
+            self.assertTrue(manifest['outputs'])
+            self.assertTrue(all(item['source_stage'] == 'level2' for item in manifest['outputs']))
 
 
 if __name__ == '__main__':

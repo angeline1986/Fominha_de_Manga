@@ -17,7 +17,7 @@ def _eligible(document, official, level2_directory: Path) -> bool:
     data = document.data or {}
     if data.get("kind") != "partial" or not data.get("residuals"):
         return False
-    return not level2_directory.exists() and bool(data.get("artifacts")) and all(
+    return not level2_directory.exists() and all(
         item.get("exists") for item in data["artifacts"]
     )
 
