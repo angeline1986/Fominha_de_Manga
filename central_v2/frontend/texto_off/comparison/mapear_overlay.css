@@ -22,4 +22,5 @@
 .mapear-candidate-detail { display: grid; gap: 2px; }
 .mapear-candidate-detail strong { font-size: var(--font-size-small); }
 .mapear-candidate-detail small { color: var(--color-text-muted); font-size: 11px; }
+.mapear-candidate-sensitize { margin-left: auto; color: var(--color-primary); font-size: var(--font-size-small); font-weight: 700; }
 .mapear-candidate-empty { margin: 0; padding-top: 10px; color: var(--color-text-muted); font-size: var(--font-size-small); }

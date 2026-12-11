@@ -81,15 +81,17 @@ class MappedSensitivityTests(unittest.TestCase):
                 {**identity, "version": proposal["version"], "confirmed": True}, self.root)
             self.assertEqual(stale.status, 409)
 
-    def test_sommelier_balloon_preview_works_before_final_exists(self):
+    def test_check_area_preview_works_before_final_exists(self):
         identity = {"provider": "mangago", "manga": "Synthetic", "chapter": "1",
-                    "source": "page.png", "origin": "sommelier", "candidate": "page-bubble-01",
+                    "source": "page.png", "origin": "check", "candidate": "check-area-01",
                     "sensitivity": "2"}
-        report = {"pages": [{"page_id": "page.png", "bubbles": [{
-            "identity": "page-bubble-01", "candidate": False,
-            "bbox": {"x1": 2, "y1": 3, "x2": 6, "y2": 8}}]}]}
+        report = {"occurrences": [{"id": "check-area-01",
+            "box_normalized": {"left": 2 / 12, "top": 3 / 12,
+                               "width": 4 / 12, "height": 5 / 12}}]}
         (self.final / "json/final-manifest.json").unlink()
-        with patch.object(mapped_sensitivity_source, "load_review_report", return_value=report), \
+        pair = {"name": "page.png", "after": self.manga / "FLUXO_SECUNDARIO/02_MERGE/1/page.png"}
+        with patch.object(mapped_sensitivity_source, "comparison_pairs", return_value=[pair]), \
+             patch.object(mapped_sensitivity_source, "load_check_page", return_value=report), \
              patch.object(mapped_sensitivity_review, "preview_bytes", return_value=self.cleaned):
             response = dispatch_post("/api/textoff/sensitivity/mapped/proposal", identity, self.root)
             self.assertEqual(response.status, 200, response.body)
@@ -136,6 +138,24 @@ class MappedSensitivityTests(unittest.TestCase):
                    return_value=[]):
             pages = _candidate_pages(chapter_dir, self.manga, "1")
         self.assertEqual(pages[0]["candidates"][0]["report_index"], 1)
+
+    def test_transparent_suggestion_in_mapear_can_open_preview(self):
+        identity = {"provider": "mangago", "manga": "Synthetic", "chapter": "1",
+                    "source": "page_clean.png", "origin": "transparent",
+                    "candidate": "transparent-1", "sensitivity": "2"}
+        report = self.manga / "FLUXO_SECUNDARIO/04_TEXTO_OFF/02_RECONHECER_TRANSPARENTES/1/json/transparent-recognition.json"
+        report.parent.mkdir(parents=True)
+        report.write_text("{}")
+        suggestion = {"id": "transparent-1", "page": "page.png",
+                      "box": {"left": 2 / 12, "top": 3 / 12,
+                              "width": 4 / 12, "height": 5 / 12}}
+        with patch.object(mapped_sensitivity_source, "load_suggestions", return_value=[suggestion]), \
+             patch.object(mapped_sensitivity_source, "mapear_input_image",
+                          return_value=self.manga / "FLUXO_SECUNDARIO/02_MERGE/1/page.png"), \
+             patch.object(mapped_sensitivity_review, "preview_bytes", return_value=self.cleaned):
+            response = dispatch_post("/api/textoff/sensitivity/mapped/proposal", identity, self.root)
+        self.assertEqual(response.status, 200, response.body)
+        self.assertEqual(json.loads(response.body)["box"], [2, 3, 6, 8])
 
 
 if __name__ == "__main__":

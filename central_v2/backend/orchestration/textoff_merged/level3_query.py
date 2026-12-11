@@ -113,6 +113,7 @@ def _candidate_pages(chapter_dir: Path, manga: Path, chapter: str) -> list[dict]
         page = pages.setdefault(image_name, {"source": image_name, "candidates": []})
         page["candidates"].append({
             "box": item["box"], "candidate_type": "transparent_balloon",
+            "suggestion_id": item["id"],
             "balloon": item["source_references"][0]["balloon"],
         })
     return [page for page in pages.values() if page["candidates"]]

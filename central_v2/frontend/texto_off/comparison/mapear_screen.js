@@ -56,8 +56,10 @@ export function createMapearComparisonScreen(context, onBack) {
   const mapped = createMappedSensitivity({ provider: context.provider, manga: context.manga,
     chapter: String(context.chapter) });
   const candidates = createMapearOverlay(layer, candidateList, (candidate) => {
-    mapped.setSelection({ origin: "mapear", source: pages[index].source,
-      candidate: String(pages[index].candidates[candidate].report_index) });
+    const chosen = pages[index].candidates[candidate];
+    mapped.setSelection({ origin: chosen.candidate_type === "transparent_balloon" ? "transparent" : "mapear",
+      source: pages[index].source,
+      candidate: String(chosen.suggestion_id ?? chosen.report_index) });
   });
   const workspace = query(".comparison-workspace"), panel = query(".mapear-candidate-panel");
   panel.append(mapped.element);
@@ -133,7 +135,7 @@ export function createMapearComparisonScreen(context, onBack) {
     pageList.dispose(); candidates.dispose(); mapped.dispose(); slider.dispose(); focusDispose();
   }
   return { element, start() {
-    if (pages.length) selectPage(0);
+    if (pages.length) { selectPage(0); setPanelOpen(true); }
     else {
       state.textContent = "Nenhum balão mapeado disponível para este capítulo.";
       query("[data-prev]").disabled = true;

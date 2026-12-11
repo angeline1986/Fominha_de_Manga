@@ -1,7 +1,6 @@
 import { fetchBubbleSommelier, fetchBubbleSommelierReview } from "/_app/api/textoff.js";
 import { createPageNavigation, pageNavigationMarkup } from "/texto_off/comparison/page_navigation.js";
 import { element, pageCandidateCount, drawReviewMain } from "/texto_off/sommelier/review_content.js";
-import { createMappedSensitivity } from "/texto_off/comparison/mapped_sensitivity.js";
 
 function backButton(onBack) {
   const button = element("button", "sommelier-review-back", "← Voltar para Curadoria");
@@ -21,7 +20,6 @@ export function renderBubbleSommelierReview(container, { provider, manga, chapte
   let navigation;
   let activeFilter = "all";
   const root = element("section", "sommelier-review-page");
-  const mapped = createMappedSensitivity({ provider, manga, chapter: String(chapter) });
   container.replaceChildren(root);
 
   function showLoading() {
@@ -74,7 +72,6 @@ export function renderBubbleSommelierReview(container, { provider, manga, chapte
       item.addEventListener("click", () => {
         if (activePageId === page.page_id) return;
         activePageId = page.page_id;
-        mapped.setSelection(null);
         drawSidebar();
       });
       item.append(element("span", "sommelier-review-page-name", page.page_id));
@@ -87,11 +84,7 @@ export function renderBubbleSommelierReview(container, { provider, manga, chapte
 
     navigation?.selectPage(pages.findIndex((page) => page.page_id === activePageId));
     drawReviewMain(root, pages.find((page) => page.page_id === activePageId) ?? null,
-      { provider, manga, chapter: currentChapter, activeFilter,
-        previewElement: mapped.element,
-        onSelect: (bubble) => mapped.setSelection({ chapter: String(currentChapter),
-          origin: "sommelier", source: activePageId,
-          candidate: bubble.identity }) });
+      { provider, manga, chapter: currentChapter, activeFilter });
   }
 
   function draw() {
@@ -157,10 +150,10 @@ export function renderBubbleSommelierReview(container, { provider, manga, chapte
     workspace.append(sidebar, main);
     root.replaceChildren(header, workspace);
     navigation = createPageNavigation(root, { chapter: currentChapter, chapters,
-      onChapterChange(next) { currentChapter = next; activePageId = null; mapped.setSelection(null); load(); },
+      onChapterChange(next) { currentChapter = next; activePageId = null; load(); },
       onPageChange(index) {
         const page = pages[index];
-        if (page && page.page_id !== activePageId) { activePageId = page.page_id; mapped.setSelection(null); drawSidebar(); }
+        if (page && page.page_id !== activePageId) { activePageId = page.page_id; drawSidebar(); }
       },
     });
     navigation.setPages(pages);
@@ -191,7 +184,6 @@ export function renderBubbleSommelierReview(container, { provider, manga, chapte
     disposed = true;
     requestId += 1;
     request?.abort();
-    mapped.dispose();
     root.remove();
   };
 }

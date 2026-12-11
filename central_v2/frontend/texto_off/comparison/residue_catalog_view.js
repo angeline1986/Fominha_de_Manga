@@ -9,7 +9,8 @@ const CHECK_STYLES = {
 };
 const CHECK_LABELS = { residuo_transparencia: "Transparente" };
 
-export function renderResidueOccurrences(overlay, layers, occurrences, options, { readOnly = false, check = false } = {}) {
+export function renderResidueOccurrences(overlay, layers, occurrences, options,
+  { readOnly = false, check = false, canSensitize = false } = {}) {
   overlay.querySelectorAll("[data-box-id], [data-live-box]").forEach((box) => box.remove());
   const rows = [];
   occurrences.forEach((item, index) => {
@@ -75,6 +76,14 @@ export function renderResidueOccurrences(overlay, layers, occurrences, options, 
       row.querySelector("select").append(pending);
     }
     row.querySelector("select").value = item.type;
+    if (check) {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "btn comparison-check-sensitize";
+      button.dataset.sensitize = item.id; button.textContent = "Sensibilizar";
+      button.disabled = !canSensitize;
+      button.title = canSensitize ? "Prévia desta área" : "Salve o Check antes de sensibilizar";
+      row.append(button);
+    }
 
     if (!check && item.type === "outro") appendNote(row, item, number);
     rows.push(row);

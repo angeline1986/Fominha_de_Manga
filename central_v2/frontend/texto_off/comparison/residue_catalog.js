@@ -4,6 +4,7 @@ import { renderResidueOccurrences } from "/texto_off/comparison/residue_catalog_
 import { syncResidueCatalogStatus } from "/texto_off/comparison/residue_catalog_status_view.js";
 import { residuePanelMarkup } from "/texto_off/comparison/residue_catalog_markup.js";
 import { showMessage } from "/_shared/messages/messages.js";
+import { createCheckSensitivity } from "/texto_off/comparison/check_sensitivity.js";
 
 export function createResidueCatalog({ workspace, slider, context, onOpenChange = () => {}, onCheckSaved = () => {},
   onPersistedCount = () => {}, onDraftState = () => {} }) {
@@ -42,6 +43,7 @@ export function createResidueCatalog({ workspace, slider, context, onOpenChange 
   const options = RESIDUE_TYPES.filter(([value]) => !isCheck || CHECK_TYPES.has(value))
     .map(([value, label]) => `<option value="${value}">${isCheck ? checkNames[value] : label}</option>`).join("");
   const catalogState = createResidueCatalogState(context, render, onPersistedCount, onDraftState);
+  const checkSensitivity = isCheck ? createCheckSensitivity(panel, context, () => draft(), () => currentPage) : null;
 
   function draft() { return catalogState.current(); }
   function setState(next) {
@@ -79,7 +81,9 @@ export function createResidueCatalog({ workspace, slider, context, onOpenChange 
   function render() {
     const occurrences = draft().occurrences;
     query("[data-count]").value = String(occurrences.length);
-    renderResidueOccurrences(overlay, query("[data-layers]"), occurrences, options, { check: isCheck });
+    renderResidueOccurrences(overlay, query("[data-layers]"), occurrences, options,
+      { check: isCheck, canSensitize: isCheck && draft().loadState === "ready" && !draft().dirty });
+    checkSensitivity?.render();
     if (hoveredId) highlight(hoveredId);
     syncStatus();
   }
@@ -160,7 +164,7 @@ export function createResidueCatalog({ workspace, slider, context, onOpenChange 
   overlay.addEventListener("pointerout", onPointerOut);
 
   function setPage(pageKey) {
-    currentPage = String(pageKey || ""); hoveredId = null; catalogState.setPage(currentPage);
+    currentPage = String(pageKey || ""); hoveredId = null; checkSensitivity?.clear(); catalogState.setPage(currentPage);
   }
   async function catalogOccurrences() {
     const result = await catalogState.saveChapter();
@@ -175,7 +179,7 @@ export function createResidueCatalog({ workspace, slider, context, onOpenChange 
     }
   }
   function dispose() {
-    setState("idle"); catalogState.dispose();
+    setState("idle"); catalogState.dispose(); checkSensitivity?.dispose();
     panel.removeEventListener("click", onClick); panel.removeEventListener("change", onChange);
     panel.removeEventListener("input", onInput); panel.removeEventListener("pointerover", onPointerOver);
     panel.removeEventListener("pointerout", onPointerOut);

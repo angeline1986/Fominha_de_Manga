@@ -47,10 +47,7 @@ export function createMapearOverlay(layer, list, onSelect = () => {}) {
       item.type = "button";
       item.className = `mapear-candidate-item is-${type}`;
       item.dataset.candidateId = id;
-      if (type === "transparent_balloon") {
-        item.disabled = true;
-        item.title = "Prévia sensibilizada disponível para candidatos do Mapear";
-      } else item.addEventListener("click", () => {
+      item.addEventListener("click", () => {
         selectedId = id; highlight(id); onSelect(index, candidate);
       });
       item.append(number.cloneNode(true));
@@ -64,6 +61,10 @@ export function createMapearOverlay(layer, list, onSelect = () => {}) {
         : `Confiança ${Math.round(Number(candidate.segmenter_confidence || 0) * 100)}%`;
       detail.append(name, score);
       item.append(detail);
+      const action = document.createElement("span");
+      action.className = "mapear-candidate-sensitize";
+      action.textContent = "Sensibilizar";
+      item.append(action);
       list.append(item);
     });
     highlight(null);

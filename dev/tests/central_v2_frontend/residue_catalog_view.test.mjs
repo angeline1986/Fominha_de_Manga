@@ -89,7 +89,7 @@ test('Check boxes, numbers and bullets use the exact classification palette afte
   assert.match(css, /\.comparison-residue-box \.comparison-residue-number \{[^}]*var\(--check-box-color/);
 });
 
-test('Outro no Check mostra apenas o select; catálogo comum mantém a descrição', async () => {
+test('Check mostra Sensibilizar após salvar; catálogo comum mantém a descrição', async () => {
   const load = browserModules({ document: { createElement: () => new Element() } }, {
     '/_shared/icons/icons.js': 'export function iconMarkup() { return ""; }',
   });
@@ -98,7 +98,10 @@ test('Outro no Check mostra apenas o select; catálogo comum mantém a descriç�
     box: { left: .1, top: .1, width: .2, height: .2 } };
   const overlay = new Element(), layers = new Element();
   renderResidueOccurrences(overlay, layers, [area], '', { check: true });
-  assert.equal(layers.children[0].children.length, 0);
+  assert.equal(layers.children[0].children[0].textContent, 'Sensibilizar');
+  assert.equal(layers.children[0].children[0].disabled, true);
+  renderResidueOccurrences(overlay, layers, [area], '', { check: true, canSensitize: true });
+  assert.equal(layers.children[0].children[0].disabled, false);
   renderResidueOccurrences(overlay, layers, [area], '', { check: false });
   assert.equal(layers.children[0].children[0].dataset.note, 'other');
 });

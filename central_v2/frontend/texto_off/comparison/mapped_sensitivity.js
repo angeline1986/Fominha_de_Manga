@@ -5,7 +5,7 @@ export function createMappedSensitivity(context) {
   const root = document.createElement("section");
   root.className = "mapped-sensitivity";
   root.hidden = true;
-  root.innerHTML = `<header><strong>Balão sensibilizado</strong><button type="button" class="btn mapped-sensitivity-close" data-close aria-label="Fechar prévia">Fechar</button></header>
+  root.innerHTML = `<header><strong>Área sensibilizada</strong><button type="button" class="btn mapped-sensitivity-close" data-mapped-close aria-label="Fechar prévia">Fechar</button></header>
     <p data-identity></p>
     <label>Sensibilidade <input type="range" data-percent min="0.5" max="20" step="0.5" value="1"><output data-value>1%</output></label>
     <p data-status role="status" aria-live="polite"></p>
@@ -96,13 +96,13 @@ export function createMappedSensitivity(context) {
   function onClose() { setSelection(null); }
   input.addEventListener("input", onInput);
   input.addEventListener("change", onChange);
-  query("[data-close]").addEventListener("click", onClose);
+  query("[data-mapped-close]").addEventListener("click", onClose);
   apply.addEventListener("click", applySelection);
   return { element: root, setSelection, dispose() {
     disposed = true; reset();
     input.removeEventListener("input", onInput);
     input.removeEventListener("change", onChange);
-    query("[data-close]").removeEventListener("click", onClose);
+    query("[data-mapped-close]").removeEventListener("click", onClose);
     apply.removeEventListener("click", applySelection);
   } };
 }
