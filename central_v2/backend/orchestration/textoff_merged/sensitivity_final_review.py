@@ -1,4 +1,4 @@
-"""Bind one sensitized preview to its Level I and Consolidado Final versions."""
+"""Bind one sensitized preview to its Level I or Check and Final versions."""
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -18,9 +18,10 @@ IMAGE_ROUTE = "/api/textoff/sensitivity/final/image"
 
 
 def inspect(payload: dict, output_root: Path) -> dict:
-    if (not isinstance(payload, dict) or set(payload) != set(FIELDS)
+    if (not isinstance(payload, dict) or set(payload) not in (set(FIELDS), {*FIELDS, "mode"})
             or any(not isinstance(payload[key], str) or not payload[key]
-                   or len(payload[key]) > 240 for key in FIELDS)):
+                   or len(payload[key]) > 240 for key in FIELDS)
+            or payload.get("mode", "level1") not in {"level1", "check"}):
         raise ValueError("Seleção sensibilizada inválida.")
     chapter, page = payload["chapter"], payload["page"]
     if any(Path(item).name != item or item in {".", ".."} for item in (chapter, page)):
@@ -31,7 +32,8 @@ def inspect(payload: dict, output_root: Path) -> dict:
         raise ValueError("Obra fora do catálogo.")
     percent = parse_percent(payload["sensitivity"])
     manga = resolve_manga(output_root, payload["provider"], payload["manga"]).resolve()
-    pair = next((item for item in comparison_pairs(manga, chapter, "1")
+    check = payload.get("mode") == "check"
+    pair = next((item for item in comparison_pairs(manga, chapter, "1", check=check)
                  if item["name"] == page), None)
     if pair is None or pair_version(pair) != payload["comparison_version"]:
         raise ValueError("PROPOSTA_OBSOLETA: resultado do Auto-Cleaner mudou.")
@@ -62,6 +64,8 @@ def inspect(payload: dict, output_root: Path) -> dict:
 
 def review_image(query: dict, output_root: Path) -> bytes:
     payload = {key: (query.get(key) or [""])[0] for key in FIELDS}
+    if (query.get("mode") or [""])[0]:
+        payload["mode"] = query["mode"][0]
     expected, side = (query.get("version") or [""])[0], (query.get("side") or [""])[0]
     if not expected or side not in {"current", "candidate"}:
         raise ValueError("Prévia inválida.")
@@ -74,7 +78,8 @@ def review_image(query: dict, output_root: Path) -> bytes:
         content = path.read_bytes()
         expected_hash = review["current_sha256"]
     else:
-        pair = next(item for item in comparison_pairs(manga, payload["chapter"], "1")
+        pair = next(item for item in comparison_pairs(manga, payload["chapter"], "1",
+                    check=payload.get("mode") == "check")
                     if item["name"] == payload["page"])
         content = preview_bytes(pair, review["percent"])
         expected_hash = review["candidate_sha256"]

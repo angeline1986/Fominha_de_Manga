@@ -19,11 +19,14 @@ ORIGIN = "AUTO_CLEANER_SENSIBILIZADO"
 
 
 def apply(payload: dict, output_root: Path) -> dict:
-    if (not isinstance(payload, dict) or set(payload) != {*FIELDS, "version", "confirmed"}
+    if (not isinstance(payload, dict) or set(payload) not in (
+            {*FIELDS, "version", "confirmed"}, {*FIELDS, "mode", "version", "confirmed"})
             or payload.get("confirmed") is not True
             or not isinstance(payload.get("version"), str)):
         raise ValueError("Confirmação e versão da comparação são obrigatórias.")
     identity = {key: payload[key] for key in FIELDS}
+    if "mode" in payload:
+        identity["mode"] = payload["mode"]
     review = inspect(identity, output_root)
     if review["version"] != payload["version"]:
         raise ValueError("PROPOSTA_OBSOLETA: compare as imagens novamente.")
@@ -68,7 +71,8 @@ def _prepare(manga, target, staged, review, transaction_id):
         raise ValueError("Página final com ligação simbólica não pode ser substituída.")
     archive = Path("history") / old["sha256"] / page
     _copy_verified(staged / page, staged / archive, old["sha256"])
-    pair = next(item for item in comparison_pairs(manga, review["chapter"], "1")
+    pair = next(item for item in comparison_pairs(manga, review["chapter"], "1",
+                check=review.get("mode") == "check")
                 if item["name"] == page)
     if pair_version(pair) != review["comparison_version"]:
         raise ValueError("PROPOSTA_OBSOLETA: Auto-Cleaner mudou.")
@@ -87,6 +91,7 @@ def _prepare(manga, target, staged, review, transaction_id):
     pages = dict(previous["pages"])
     pages[page] = {"page": page, "artifact": page, "sha256": review["candidate_sha256"],
                    "origin": ORIGIN, "treatment": "sensibilizado",
+                   "comparison_mode": review.get("mode", "level1"),
                    "sensitivity_percent": review["percent"],
                    "source_sha256": file_sha256(pair["before"]),
                    "comparison_version": review["comparison_version"],
@@ -108,6 +113,7 @@ def _verify(folder, manga, review, archive, snapshot, transaction_id):
     if (row.get("origin") != ORIGIN or row.get("sha256") != review["candidate_sha256"]
             or row.get("review_version") != review["version"]
             or row.get("comparison_version") != review["comparison_version"]
+            or row.get("comparison_mode") != review.get("mode", "level1")
             or row.get("sensitivity_percent") != review["percent"]
             or row.get("visual_review") != "confirmed"
             or row.get("sensitivity_snapshot") != snapshot.as_posix()

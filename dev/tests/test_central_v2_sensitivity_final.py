@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlencode
 
 from PIL import Image
 
@@ -13,6 +14,7 @@ from central_v2.backend.routes.router import dispatch_get, dispatch_post
 from central_v2.backend.orchestration.textoff_merged import (
     sensitivity_final_apply, sensitivity_final_review,
 )
+from central_v2.backend.routes import textoff_comparison
 from central_v2.backend.orchestration.textoff_merged.final_consolidated import _payload
 from central_v2.backend.orchestration.textoff_merged.final_consolidated_manifest import write_manifest
 
@@ -83,6 +85,7 @@ class SensitivityFinalTests(unittest.TestCase):
             manifest = json.loads((final / "json/final-manifest.json").read_text())
             row = manifest["pages"]["page.png"]
             self.assertEqual(row["origin"], "AUTO_CLEANER_SENSIBILIZADO")
+            self.assertEqual(row["comparison_mode"], "level1")
             self.assertEqual(row["sensitivity_percent"], 12.5)
             self.assertEqual((final / row["sensitivity_snapshot"]).read_bytes(), self.candidate)
             history = manifest["history"][-1]
@@ -102,6 +105,40 @@ class SensitivityFinalTests(unittest.TestCase):
                 {**self.identity, "comparison_version": "old"}, self.root).status, 409)
         final = self.manga / "FLUXO_SECUNDARIO/04_TEXTO_OFF/07_CONSOLIDADO_FINAL/1"
         self.assertEqual((final / "page.png").read_bytes(), self.current)
+
+    def test_check_preview_and_apply_use_the_check_pair(self):
+        merge = self.manga / "FLUXO_SECUNDARIO/02_MERGE/1/page.png"
+        reviewed = merge.parent / "check-result.png"
+        reviewed.write_bytes(png((210, 210, 210)))
+        pair = {"name": "page.png", "before": merge, "after": reviewed}
+        identity = {**self.identity, "comparison_version": sensitivity_final_review.pair_version(pair),
+                    "mode": "check"}
+
+        def check_pairs(_manga, _chapter, _step, *, check=False):
+            self.assertTrue(check)
+            return [pair]
+
+        with patch.object(sensitivity_final_review, "comparison_pairs", side_effect=check_pairs), \
+             patch.object(sensitivity_final_apply, "comparison_pairs", side_effect=check_pairs), \
+             patch.object(textoff_comparison, "comparison_pairs", side_effect=check_pairs), \
+             patch.object(sensitivity_final_review, "preview_bytes", return_value=self.candidate), \
+             patch.object(sensitivity_final_apply, "preview_bytes", return_value=self.candidate), \
+             patch.object(textoff_comparison, "preview_bytes", return_value=self.candidate):
+            query = urlencode({"provider": "mangago", "manga": "Synthetic", "chapter": "1", "step": "1",
+                "comparisonMode": "check", "scope": "check", "layout": "pair", "page": "0",
+                "version": identity["comparison_version"], "side": "sensitized", "sensitivity": "12.5"})
+            self.assertEqual(dispatch_get(f"/api/textoff/comparison/image?{query}", self.root).body,
+                             self.candidate)
+            proposal_response = dispatch_post("/api/textoff/sensitivity/final/proposal", identity, self.root)
+            self.assertEqual(proposal_response.status, 200, proposal_response.body)
+            proposal = json.loads(proposal_response.body)
+            applied = dispatch_post("/api/textoff/sensitivity/final/apply",
+                {**identity, "version": proposal["version"], "confirmed": True}, self.root)
+            self.assertEqual(applied.status, 200, applied.body)
+        final = self.manga / "FLUXO_SECUNDARIO/04_TEXTO_OFF/07_CONSOLIDADO_FINAL/1/page.png"
+        self.assertEqual(final.read_bytes(), self.candidate)
+        manifest = json.loads((final.parent / "json/final-manifest.json").read_text())
+        self.assertEqual(manifest["pages"]["page.png"]["comparison_mode"], "check")
 
 
 if __name__ == "__main__":

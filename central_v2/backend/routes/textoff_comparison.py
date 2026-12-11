@@ -66,7 +66,7 @@ def comparison_response(query: dict, output_root: Path, *, image=False) -> Route
             }))
         side, index = _value(query, "side"), _value(query, "page")
         sensitivity = (side == "sensitized" and step == "1" and layout == "pair"
-                       and _value(query, "comparisonMode") == "level1")
+                       and _value(query, "comparisonMode") in {"level1", "check"})
         allowed_sides = ({"original", "level1", "level2", "final"} if quad else
                          {"original", "level1", "level2"} if triptych else {"before", "after"})
         if (side not in allowed_sides and not sensitivity) or not isinstance(index, str) or not index.isdecimal():

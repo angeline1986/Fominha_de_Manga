@@ -24,17 +24,18 @@ export function residuePanelMarkup(isCheck, hasSensitivity = false) {
     : `<section class="comparison-residue-step"><h3>Passo 1: identificar resíduo</h3>${actionControls}</section>`;
   const layers = `<section class="comparison-residue-layers"><header><h3>${isCheck ? "Áreas nesta página" : "Camadas / áreas"}</h3><output data-count>0</output></header>
       <div data-layers></div></section>`;
+  const finalPanel = hasSensitivity ? `<section class="comparison-residue-step comparison-sensitivity-final"${isCheck ? " hidden" : ""}>
+      <h3>Consolidado Final</h3>
+      <p data-sensitivity-selection role="status" aria-live="polite" hidden></p>
+      <button type="button" class="btn comparison-sensitivity-apply" data-sensitivity-apply hidden>Aplicar no Consolidado Final</button>
+    </section>` : "";
   return `<header class="comparison-residue-heading"><h2>${isCheck ? "Revisão do Auto-Cleaner Check" : "Catalogação de resíduos"}</h2>
       <button class="btn comparison-residue-close" type="button" data-close aria-label="Fechar painel">${iconMarkup("close")}</button></header>
-    ${isCheck ? `${layers}${actionPanel}` : `${actionPanel}${layers}`}
+    ${isCheck ? `${finalPanel}${layers}${actionPanel}` : `${actionPanel}${layers}`}
     ${isCheck ? "" : `<footer class="comparison-residue-step"><h3>Passo 2</h3>
       <button class="btn comparison-residue-catalog" type="button" data-catalog disabled>Catalogar Resíduo</button>
       <div class="comparison-residue-feedback"><p data-feedback role="status" aria-live="polite"></p>
         <p data-source-status role="status" aria-live="polite" hidden></p>
         <button class="btn comparison-residue-retry" type="button" data-retry hidden>Recarregar ocorrências</button></div></footer>`}
-    ${hasSensitivity ? `<section class="comparison-residue-step comparison-sensitivity-final">
-      <h3>Consolidado Final</h3>
-      <p data-sensitivity-selection role="status" aria-live="polite" hidden></p>
-      <button type="button" class="btn comparison-sensitivity-apply" data-sensitivity-apply hidden>Aplicar no Consolidado Final</button>
-    </section>` : ""}`;
+    ${isCheck ? "" : finalPanel}`;
 }

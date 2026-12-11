@@ -150,6 +150,19 @@ test('changing Level I sensitivity adds a synchronized third panel and restores 
   env.slider.dispose();
 });
 
+test('changing Check sensitivity adds the same selectable third page panel', async () => {
+  const env = await setup('check', [[400, 600], [400, 600], [400, 600]]);
+  await env.slider.load(['original', 'check']);
+  const frame = env.viewport.child.child;
+  await env.slider.setSensitivity('sensitivity-9.5', '9,5%');
+  assert.equal(frame.panels.length, 3);
+  assert.match(frame.child.innerHTML, /SENSIBILIZADO/);
+  assert.match(frame.child.innerHTML, /data-sensitivity-select>Selecionar/);
+  env.slider.clearSensitivity();
+  assert.equal(frame.panels.length, 2);
+  env.slider.dispose();
+});
+
 test('Antes & Depois shows the four stages, including an unavailable final', async () => {
   const env = await setup('before_after');
   await env.slider.load(['original', 'level1', 'level2', null]);

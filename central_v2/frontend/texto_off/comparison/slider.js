@@ -102,7 +102,7 @@ export function createSlider(viewport, onState, comparisonMode) {
     },
     zoom(value) { zoom = Math.max(0.2, Math.min(2, value)); layout(); return zoom; },
     async setSensitivity(url, label) {
-      if (comparisonMode !== "level1") return;
+      if (!["level1", "check"].includes(comparisonMode)) return;
       clearSensitivity();
       if (!url || !ready) return;
       const request = sensitivityRevision;

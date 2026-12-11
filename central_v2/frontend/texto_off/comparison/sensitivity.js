@@ -2,7 +2,7 @@ import { sensitivityImageUrl } from "/_app/api/comparison.js";
 import { connectSensitivityApply } from "/texto_off/comparison/sensitivity_apply.js";
 
 export function sensitivityMarkup(mode) {
-  if (mode !== "level1") return "";
+  if (!["level1", "check"].includes(mode)) return "";
   return `<label class="comparison-sensitivity" title="Prévia por página. Selecione e confirme para aplicar ao Consolidado Final.">
     <span>Sensibilidade</span>
     <input data-sensitivity type="range" min="0.5" max="20" step="0.5" value="1"
@@ -13,7 +13,7 @@ export function sensitivityMarkup(mode) {
 }
 
 export function bindSensitivity(element, slider, context, panel, revealPanel) {
-  if (context.comparisonMode !== "level1") return null;
+  if (!["level1", "check"].includes(context.comparisonMode)) return null;
   const input = element.querySelector("[data-sensitivity]");
   const value = element.querySelector("[data-sensitivity-value]");
   const status = element.querySelector("[data-sensitivity-status]");

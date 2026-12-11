@@ -10,8 +10,52 @@ test('the apply control belongs to the right sidebar, not the comparison toolbar
   const { sensitivityMarkup } = await load('/texto_off/comparison/sensitivity.js');
   assert.match(residuePanelMarkup(false, true), /data-sensitivity-selection/);
   assert.match(residuePanelMarkup(false, true), /data-sensitivity-apply/);
+  assert.match(residuePanelMarkup(true, true), /data-sensitivity-apply/);
+  assert.doesNotMatch(residuePanelMarkup(true, true), /data-check-sensitize/);
+  assert.match(residuePanelMarkup(true, true), /comparison-sensitivity-final" hidden/);
+  assert.ok(residuePanelMarkup(true, true).indexOf('comparison-sensitivity-final')
+    < residuePanelMarkup(true, true).indexOf('comparison-residue-layers'));
   assert.doesNotMatch(residuePanelMarkup(false, false), /data-sensitivity-apply/);
   assert.doesNotMatch(sensitivityMarkup('level1'), /data-sensitivity-apply/);
+  assert.doesNotMatch(sensitivityMarkup('check'), /data-sensitivity-apply/);
+});
+
+test('Check sends its page mode when selecting and applying from the sidebar', async () => {
+  const hooks = { proposed: [], applied: null, proposal: {
+    version: 'check-bound', same_as_current: false, current_sha256: 'old', candidate_sha256: 'new',
+  } };
+  const sources = { '/_app/api/comparison.js': `
+    export async function getSensitivityProposal(payload) { testHooks.proposed.push(payload); return testHooks.proposal; }
+    export async function applySensitivity(payload) { testHooks.applied = payload; return { status: 'applied' }; }
+  ` };
+  const applyButton = { hidden: true, disabled: false, events: new Map(),
+    addEventListener(name, callback) { this.events.set(name, callback); },
+    removeEventListener(name) { this.events.delete(name); } };
+  const note = { hidden: true, textContent: '' };
+  const checkSection = { hidden: true };
+  const selectButton = { disabled: false, textContent: '', setAttribute() {} };
+  const panel = { querySelector: (key) => key === '[data-sensitivity-apply]' ? applyButton
+    : key === '.comparison-sensitivity-final' ? checkSection : note };
+  const events = new Map();
+  const root = { querySelector: () => selectButton,
+    addEventListener(name, callback) { events.set(name, callback); },
+    removeEventListener(name) { events.delete(name); } };
+  const { connectSensitivityApply } = await browserModules({ testHooks: hooks }, sources)(
+    '/texto_off/comparison/sensitivity_apply.js');
+  const action = connectSensitivityApply(root, panel, {
+    comparisonMode: 'check', provider: 'mangago', manga: 'Back To', chapter: '1',
+  }, () => ({ page: { name: 'page.png', version: 'check-v1' }, percent: 9.5 }),
+  { textContent: '' }, () => {});
+  events.get('click')({ target: { closest: () => selectButton } });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(hooks.proposed[0].mode, 'check');
+  assert.equal(applyButton.hidden, false);
+  assert.equal(checkSection.hidden, false);
+  await applyButton.events.get('click')();
+  assert.equal(hooks.applied.mode, 'check');
+  assert.equal(hooks.applied.version, 'check-bound');
+  assert.equal(checkSection.hidden, false);
+  action.dispose();
 });
 
 test('select opens the right panel and apply publishes without a popup', async () => {

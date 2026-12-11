@@ -6,6 +6,7 @@
 .comparison-sensitivity-select { min-height: 29px; margin-left: auto; padding: 3px 9px; font-size: var(--font-size-small); }
 .comparison-sensitivity-select[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary-hover); }
 .comparison-sensitivity-final { border-top: 1px solid var(--color-border); }
+.comparison-sensitivity-final[hidden] { display: none; }
 .comparison-sensitivity-final p { overflow-wrap: anywhere; }
 .comparison-sensitivity-apply { width: 100%; min-height: 36px; background: var(--color-primary); color: var(--color-surface); }
 .comparison-sensitivity-apply[hidden] { display: none; }

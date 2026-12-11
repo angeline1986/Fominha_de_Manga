@@ -42,3 +42,38 @@ test('sensitivity belongs to each page and requests only the committed value', a
   binding.dispose();
   assert.equal(input.events.size, 0);
 });
+
+test('Check places page sensitivity in the comparison toolbar and requests its own preview', async () => {
+  const controls = new Map();
+  for (const key of ['[data-sensitivity]', '[data-sensitivity-value]',
+                     '[data-sensitivity-status]', '[data-sensitivity-apply]',
+                     '[data-sensitivity-selection]']) {
+    controls.set(key, { value: '1', textContent: '', events: new Map(),
+      addEventListener(name, handler) { this.events.set(name, handler); },
+      removeEventListener(name) { this.events.delete(name); } });
+  }
+  const element = { querySelector: (key) => controls.get(key),
+    addEventListener() {}, removeEventListener() {} };
+  const panel = { querySelector: (key) => controls.get(key) };
+  const calls = [];
+  const slider = { clearSensitivity() {},
+    async setSensitivity(url, label) { calls.push([url, label]); } };
+  const load = browserModules({}, {
+    '/_shared/icons/icons.js': 'export function iconMarkup() { return ""; }',
+  });
+  const { comparisonScreenMarkup } = await load('/texto_off/comparison/screen_template.js');
+  const { comparisonModeConfig } = await load('/texto_off/comparison/model.js');
+  const markup = comparisonScreenMarkup(comparisonModeConfig('check'), 'check');
+  assert.match(markup, /comparison-canvas-controls[\s\S]*data-sensitivity[\s\S]*comparison-zoom/);
+
+  const { bindSensitivity } = await browserModules()('/texto_off/comparison/sensitivity.js');
+  const binding = bindSensitivity(element, slider, {
+    comparisonMode: 'check', scope: 'check', provider: 'mangago', manga: 'Back To', chapter: '1', step: '1',
+  }, panel, () => {});
+  binding.setPage({ id: '0', name: 'page.png', version: 'check-v1' });
+  controls.get('[data-sensitivity]').value = '9.5';
+  await controls.get('[data-sensitivity]').events.get('change')();
+  assert.match(calls[0][0], /comparisonMode=check.*scope=check.*side=sensitized.*sensitivity=9.5/);
+  assert.equal(calls[0][1], '9,5%');
+  binding.dispose();
+});

@@ -8,9 +8,7 @@ from PIL import Image
 from central_v2.backend.state.catalog import build_catalog
 from central_v2.backend.state.manga_state import resolve_manga
 from central_v2.backend.state.work_layout import merge_root
-from .auto_cleaner_check import load_check_page
 from .auto_cleaner_check_geometry import _mapear_page_name
-from .comparison import comparison_pairs
 from .level3_source import mapear_input_image
 from .sensitivity_preview import parse_percent
 from .stages import LEVEL3, stage_chapter
@@ -28,7 +26,7 @@ def resolve(payload: dict, output_root: Path) -> dict:
         value = payload[key]
         if Path(value).name != value or value in {".", ".."}:
             raise ValueError("Identificador de balão inválido.")
-    if payload["origin"] not in {"mapear", "transparent", "check"}:
+    if payload["origin"] not in {"mapear", "transparent"}:
         raise ValueError("Origem de balão inválida.")
     if payload["manga"] not in build_catalog(output_root).get(payload["provider"], []):
         raise ValueError("Obra fora do catálogo.")
@@ -59,19 +57,6 @@ def resolve(payload: dict, output_root: Path) -> dict:
         analyzed = mapear_input_image(manga, chapter, source)
         if analyzed is None:
             raise ValueError("Imagem analisada pelo Mapear indisponível.")
-    else:
-        pairs = comparison_pairs(manga, chapter, "1")
-        pair = next((row for row in pairs if row["name"] == source), None)
-        if pair is None:
-            raise ValueError("Página fora do Auto-Cleaner Check.")
-        document = {"provider": payload["provider"], "obra": payload["manga"], "capitulo": chapter}
-        check_page = load_check_page(manga, document, chapter, source, pairs)
-        item = next((row for row in check_page["occurrences"]
-                     if row["id"] == payload["candidate"]), None)
-        if item is None:
-            raise ValueError("Área não consta do Auto-Cleaner Check.")
-        report_path = None
-        page_name, analyzed = source, pair["after"]
     original = merge_root(manga) / chapter / page_name
     if (original.suffix.lower() != ".png" or not original.is_file()
             or not original.resolve().is_relative_to(manga)
@@ -89,7 +74,7 @@ def resolve(payload: dict, output_root: Path) -> dict:
         x, y, w, h = raw
         box = (x, y, x + w, y + h) if all(type(v) is int for v in raw) else None
     else:
-        normalized = item.get("box" if payload["origin"] == "transparent" else "box_normalized") if isinstance(item, dict) else None
+        normalized = item.get("box") if isinstance(item, dict) else None
         box = (round(normalized["left"] * width), round(normalized["top"] * height),
                round((normalized["left"] + normalized["width"]) * width),
                round((normalized["top"] + normalized["height"]) * height)) if isinstance(normalized, dict) else None
@@ -101,6 +86,5 @@ def resolve(payload: dict, output_root: Path) -> dict:
         raise ValueError("Área mapeada vazia.")
     return {"manga_path": manga, "page": page_name, "original": original,
             "analyzed": analyzed, "box": box, "percent": percent,
-            "report_sha256": sha256(report_path.read_bytes() if report_path else
-                json.dumps(check_page, sort_keys=True).encode()).hexdigest(),
+            "report_sha256": sha256(report_path.read_bytes()).hexdigest(),
             "source_sha256": sha256(original.read_bytes()).hexdigest()}

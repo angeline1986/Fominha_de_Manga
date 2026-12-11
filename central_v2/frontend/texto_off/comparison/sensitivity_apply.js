@@ -3,11 +3,14 @@ import { applySensitivity, getSensitivityProposal } from "/_app/api/comparison.j
 export function connectSensitivityApply(element, panel, context, current, status, revealPanel) {
   const applyButton = panel.querySelector("[data-sensitivity-apply]");
   const note = panel.querySelector("[data-sensitivity-selection]");
+  const checkSection = context.comparisonMode === "check"
+    ? panel.querySelector(".comparison-sensitivity-final") : null;
   let selected = null, busy = false, disposed = false, sequence = 0;
 
   function message(value) {
     note.textContent = value;
     note.hidden = !value;
+    if (checkSection) checkSection.hidden = !value && applyButton.hidden;
   }
 
   function clear() {
@@ -23,7 +26,8 @@ export function connectSensitivityApply(element, panel, context, current, status
     const { page, percent } = current();
     if (!page || !Number.isFinite(percent) || percent === 1) return null;
     return { provider: context.provider, manga: context.manga, chapter: String(context.chapter),
-      page: page.name, comparison_version: page.version, sensitivity: String(percent) };
+      page: page.name, comparison_version: page.version, sensitivity: String(percent),
+      ...(context.comparisonMode === "check" ? { mode: "check" } : {}) };
   }
 
   async function select(button) {

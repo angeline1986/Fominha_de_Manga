@@ -81,17 +81,13 @@ class MappedSensitivityTests(unittest.TestCase):
                 {**identity, "version": proposal["version"], "confirmed": True}, self.root)
             self.assertEqual(stale.status, 409)
 
-    def test_check_area_preview_works_before_final_exists(self):
+    def test_mapear_preview_works_before_final_exists(self):
         identity = {"provider": "mangago", "manga": "Synthetic", "chapter": "1",
-                    "source": "page.png", "origin": "check", "candidate": "check-area-01",
+                    "source": "page_clean.png", "origin": "mapear", "candidate": "0",
                     "sensitivity": "2"}
-        report = {"occurrences": [{"id": "check-area-01",
-            "box_normalized": {"left": 2 / 12, "top": 3 / 12,
-                               "width": 4 / 12, "height": 5 / 12}}]}
         (self.final / "json/final-manifest.json").unlink()
-        pair = {"name": "page.png", "after": self.manga / "FLUXO_SECUNDARIO/02_MERGE/1/page.png"}
-        with patch.object(mapped_sensitivity_source, "comparison_pairs", return_value=[pair]), \
-             patch.object(mapped_sensitivity_source, "load_check_page", return_value=report), \
+        with patch.object(mapped_sensitivity_source, "mapear_input_image",
+                          return_value=self.manga / "FLUXO_SECUNDARIO/02_MERGE/1/page.png"), \
              patch.object(mapped_sensitivity_review, "preview_bytes", return_value=self.cleaned):
             response = dispatch_post("/api/textoff/sensitivity/mapped/proposal", identity, self.root)
             self.assertEqual(response.status, 200, response.body)
