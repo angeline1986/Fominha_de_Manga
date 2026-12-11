@@ -14,15 +14,14 @@ test('the apply control belongs to the right sidebar, not the comparison toolbar
   assert.doesNotMatch(sensitivityMarkup('level1'), /data-sensitivity-apply/);
 });
 
-test('select opens the right panel; apply stays there and keeps the choice after cancellation', async () => {
-  const hooks = { applied: null, opened: 0, confirmed: false,
+test('select opens the right panel and apply publishes without a popup', async () => {
+  const hooks = { applied: null, opened: 0,
     proposal: { version: 'bound', same_as_current: false, current_sha256: 'old', candidate_sha256: 'new' } };
   const sources = {
     '/_app/api/comparison.js': `
       export async function getSensitivityProposal() { return testHooks.proposal; }
       export async function applySensitivity(payload) { testHooks.applied = payload; return { status: 'applied' }; }
     `,
-    '/_shared/messages/messages.js': `export async function confirmMessage() { return testHooks.confirmed; }`,
   };
   const applyButton = { hidden: true, disabled: false, events: new Map(),
     addEventListener(name, callback) { this.events.set(name, callback); },
@@ -51,10 +50,7 @@ test('select opens the right panel; apply stays there and keeps the choice after
   assert.equal(selectButton.textContent, 'Selecionado');
   assert.match(note.textContent, /12,5% selecionado/);
   assert.equal(note.hidden, false);
-  await applyButton.events.get('click')();
   assert.equal(hooks.applied, null);
-  assert.equal(applyButton.hidden, false);
-  hooks.confirmed = true;
   await applyButton.events.get('click')();
   assert.equal(hooks.applied.sensitivity, '12.5');
   assert.equal(hooks.applied.version, 'bound');
@@ -70,7 +66,7 @@ test('changing the page discards the sidebar selection', async () => {
   const sources = { '/_app/api/comparison.js': `
     export async function getSensitivityProposal() { return testHooks.proposal; }
     export async function applySensitivity() { throw new Error('unexpected apply'); }
-  `, '/_shared/messages/messages.js': 'export async function confirmMessage() { return true; }' };
+  ` };
   const applyButton = { hidden: true, addEventListener() {}, removeEventListener() {} };
   const note = { hidden: true, textContent: '' };
   const panel = { querySelector: (key) => key === '[data-sensitivity-apply]' ? applyButton : note };

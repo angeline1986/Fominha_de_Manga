@@ -1,5 +1,4 @@
 import { applySensitivity, getSensitivityProposal } from "/_app/api/comparison.js";
-import { confirmMessage } from "/_shared/messages/messages.js";
 
 export function connectSensitivityApply(element, panel, context, current, status, revealPanel) {
   const applyButton = panel.querySelector("[data-sensitivity-apply]");
@@ -77,13 +76,7 @@ export function connectSensitivityApply(element, panel, context, current, status
           || fresh.candidate_sha256 !== choice.proposal.candidate_sha256) {
         throw new Error("O resultado ou o Consolidado Final mudou. Selecione novamente.");
       }
-      const confirmed = await confirmMessage({ title: "Aplicar no Consolidado Final",
-        message: `Substituir a página inteira ${choice.item.page} (Cap. ${choice.item.chapter}) pelo Sensibilizado de ${choice.item.sensitivity.replace(".", ",")}%? A versão anterior será arquivada.`,
-        confirmText: "Aplicar imagem" });
-      if (!confirmed || selected !== choice || disposed) {
-        if (selected === choice) message("Sensibilizado selecionado para o Consolidado Final.");
-        return;
-      }
+      if (selected !== choice || disposed) return;
       message("Aplicando e preservando a versão anterior…");
       await applySensitivity({ ...choice.item, version: choice.proposal.version, confirmed: true });
       if (selected !== choice || disposed) return;
