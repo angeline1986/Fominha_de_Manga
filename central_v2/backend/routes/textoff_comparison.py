@@ -1,6 +1,5 @@
 """Read-only Auto-Cleaner comparison endpoints."""
 import mimetypes
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from .response import RouteResponse
@@ -16,7 +15,9 @@ from central_v2.backend.orchestration.textoff_merged.residue_occurrences import 
 from central_v2.backend.orchestration.textoff_merged.stages import stage_chapter
 from central_v2.backend.orchestration.textoff_merged.auto_cleaner_check import check_occurrence_counts
 from .special_degrade_review import degrade_comparison_response
-from central_v2.backend.orchestration.textoff_merged.sensitivity_preview import preview_bytes
+from central_v2.backend.orchestration.textoff_merged.sensitivity_preview import (
+    parse_percent, preview_bytes,
+)
 from central_v2.backend.orchestration.textoff_merged.special_smooth_review import (
     suave_comparison_response,
 )
@@ -87,14 +88,8 @@ def comparison_response(query: dict, output_root: Path, *, image=False) -> Route
             if number != ordinal + 1:
                 raise ValueError("Resultado indisponível ou desatualizado.")
         if sensitivity:
-            try:
-                percent = Decimal(_value(query, "sensitivity"))
-            except (InvalidOperation, TypeError):
-                raise ValueError("Sensibilidade inválida.") from None
-            if (not percent.is_finite() or percent < Decimal("0.5") or percent > Decimal("20")
-                    or percent * 2 != int(percent * 2)):
-                raise ValueError("Sensibilidade fora do intervalo permitido.")
-            return RouteResponse(200, preview_bytes(pair, float(percent)), "image/png")
+            percent = parse_percent(_value(query, "sensitivity"))
+            return RouteResponse(200, preview_bytes(pair, percent), "image/png")
         path = pair[side]
         if path is None:
             raise ValueError("Consolidado Final indisponível.")

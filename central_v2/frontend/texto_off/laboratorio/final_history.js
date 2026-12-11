@@ -6,7 +6,7 @@ const FIELDS = ["provider", "manga", "chapter", "page"];
 const ORIGINS = { LABORATORIO: "Laboratório", PINCEL_DEGRADE: "Degradê",
   PINCEL_ARTISTICO: "Artístico", PINCEL_SUAVE: "Gradiente",
   AUTO_CLEANER: "Auto-Cleaner", AUTO_CLEANER_TRANSPARENCIA: "Auto-Cleaner II",
-  AUTO_CLEANER_COMBO_TURBO: "Combo Turbo" };
+  AUTO_CLEANER_COMBO_TURBO: "Combo Turbo", AUTO_CLEANER_SENSIBILIZADO: "Sensibilizado" };
 
 export function connectFinalHistory(root, getPage) {
   const button = root.querySelector("[data-lab-final-history]");

@@ -37,7 +37,7 @@ test('Comparar Capítulo composes real catalog facade, state, and page list', as
   const sources = {
     '/_shared/focus_mode/focus_mode.js': 'export function bindFocusMode() { return () => {}; }',
     '/_shared/icons/icons.js': 'export function iconMarkup() { return ""; }',
-    '/_shared/messages/messages.js': 'export async function showMessage() {}',
+    '/_shared/messages/messages.js': 'export async function showMessage() {} export async function confirmMessage() { return false; }',
     '/_app/api/comparison.js': `
       export async function fetchComparison() { return { pages: [
         { id: 'page-1', name: 'page-001.png', version: 'v1' },
@@ -46,6 +46,8 @@ test('Comparar Capítulo composes real catalog facade, state, and page list', as
       export function sensitivityImageUrl(context, page, percent) {
         return page.id + ':sensitized:' + percent;
       }
+      export async function getSensitivityProposal() { return {}; }
+      export async function applySensitivity() { return {}; }
     `,
     '/texto_off/comparison/slider.js': `
       export function createSlider(canvas, onState) { return {

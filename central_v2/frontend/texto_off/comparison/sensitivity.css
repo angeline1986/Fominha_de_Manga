@@ -3,3 +3,6 @@
 .comparison-sensitivity output { min-width: 35px; font-weight: var(--font-weight-bold); text-align: right; }
 .comparison-sensitivity small { max-width: 155px; overflow: hidden; color: var(--color-text-muted); text-overflow: ellipsis; }
 .comparison-sensitivity-panel figcaption small { font-weight: var(--font-weight-semibold); }
+.comparison-sensitivity-select { min-height: 29px; margin-left: auto; padding: 3px 9px; font-size: var(--font-size-small); }
+.comparison-sensitivity-apply { min-height: 32px; white-space: nowrap; background: var(--color-primary); color: var(--color-surface); }
+.comparison-sensitivity-apply[hidden] { display: none; }

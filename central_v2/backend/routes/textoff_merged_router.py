@@ -13,6 +13,11 @@ from central_v2.backend.routes.solid_stage import (
     page_image as solid_image,
 )
 from central_v2.backend.routes.response import RouteResponse
+from central_v2.backend.routes.sensitivity_final import (
+    proposal_response as sensitivity_proposal,
+    image_response as sensitivity_image,
+    apply_response as sensitivity_apply,
+)
 from central_v2.backend.routes.special_page_restore import (
     ROUTE as RESTORE_PAGE_ROUTE, get_response as restore_page_get,
     post_response as restore_page_post,
@@ -30,6 +35,8 @@ from central_v2.backend.routes.textoff_merged import (
 
 
 def dispatch_textoff_merged_get(request, output_root: Path) -> RouteResponse | None:
+    if request.path == "/api/textoff/sensitivity/final/image":
+        return sensitivity_image(parse_qs(request.query), output_root)
     if request.path == "/api/textoff/check/reset-merge/preflight":
         from central_v2.backend.routes.reset_merge_preflight_route import response
         return response(request.query, output_root)
@@ -60,6 +67,10 @@ def dispatch_textoff_merged_get(request, output_root: Path) -> RouteResponse | N
 def dispatch_textoff_merged_post(path: str, payload: object,
                                  output_root: Path = OUTPUT_ROOT) -> RouteResponse | None:
     route = urlparse(path).path
+    if route == "/api/textoff/sensitivity/final/proposal":
+        return sensitivity_proposal(payload, output_root)
+    if route == "/api/textoff/sensitivity/final/apply":
+        return sensitivity_apply(payload, output_root)
     if route == "/api/textoff/check/reset-merge":
         from central_v2.backend.routes.reset_check_route import post
         return post(payload, output_root)

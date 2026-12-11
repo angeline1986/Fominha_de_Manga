@@ -117,7 +117,8 @@ export function createSlider(viewport, onState, comparisonMode) {
         }
         const panel = document.createElement("figure");
         panel.className = "comparison-image-panel comparison-sensitivity-panel";
-        panel.innerHTML = `<figcaption><strong>SENSIBILIZADO</strong><small>${label}</small></figcaption>
+        panel.innerHTML = `<figcaption><strong>SENSIBILIZADO</strong><small>${label}</small>
+          <button type="button" class="btn comparison-sensitivity-select" data-sensitivity-select>Selecionar</button></figcaption>
           <div class="comparison-image-holder"></div>`;
         image.className = "comparison-image";
         const holder = panel.querySelector(".comparison-image-holder");

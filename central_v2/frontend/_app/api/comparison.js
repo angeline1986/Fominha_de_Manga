@@ -32,3 +32,20 @@ export function sensitivityImageUrl(context, page, percent) {
   });
   return `/api/textoff/comparison/image?${query}`;
 }
+
+async function sensitivityPost(action, payload) {
+  const response = await fetch(`/api/textoff/sensitivity/final/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload), cache: "no-store",
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error(data.error || "Falha ao consultar o Consolidado Final.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+export const getSensitivityProposal = (payload) => sensitivityPost("proposal", payload);
+export const applySensitivity = (payload) => sensitivityPost("apply", payload);

@@ -26,7 +26,8 @@ PINCEL_STAGES = {"degrade": ("PINCEL_DEGRADE", "PINCEL_DEGRADE"),
                  "estilizado": ("PINCEL_ARTISTICO", "PINCEL_ARTISTICO"),
                  "gradiente_suave": ("PINCEL_SUAVE", "PINCEL_SUAVE")}
 AUTOMATIC_ORIGINS = {LEVEL1: "AUTO_CLEANER", LEVEL2: "AUTO_CLEANER_TRANSPARENCIA", "COMBO_TURBO": "AUTO_CLEANER_COMBO_TURBO"}
-TREATMENT_ORIGINS = {**{key: value[1] for key, value in PINCEL_STAGES.items()}, "laboratorio": "LABORATORIO"}
+TREATMENT_ORIGINS = {**{key: value[1] for key, value in PINCEL_STAGES.items()},
+                     "laboratorio": "LABORATORIO", "sensibilizado": "AUTO_CLEANER_SENSIBILIZADO"}
 
 
 def final_manifest_path(manga: Path, chapter: str) -> Path:

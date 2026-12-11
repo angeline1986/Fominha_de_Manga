@@ -42,6 +42,8 @@ test('comparison initially loads, loads another page, and ignores selecting the 
       export function sensitivityImageUrl(context, page, percent) {
         return page.id + ':sensitized:' + percent;
       }
+      export async function getSensitivityProposal() { return {}; }
+      export async function applySensitivity() { return {}; }
     `,
     '/texto_off/comparison/slider.js': `
       export function createSlider(canvas, onState) {

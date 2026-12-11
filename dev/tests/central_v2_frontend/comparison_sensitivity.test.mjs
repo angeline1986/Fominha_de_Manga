@@ -4,12 +4,14 @@ import { browserModules } from './modules.mjs';
 
 test('sensitivity belongs to each page and requests only the committed value', async () => {
   const controls = new Map();
-  for (const key of ['[data-sensitivity]', '[data-sensitivity-value]', '[data-sensitivity-status]']) {
+  for (const key of ['[data-sensitivity]', '[data-sensitivity-value]',
+                     '[data-sensitivity-status]', '[data-sensitivity-apply]']) {
     controls.set(key, { value: '1', textContent: '', events: new Map(),
       addEventListener(name, handler) { this.events.set(name, handler); },
       removeEventListener(name) { this.events.delete(name); } });
   }
-  const element = { querySelector: (key) => controls.get(key) };
+  const element = { querySelector: (key) => controls.get(key),
+    addEventListener() {}, removeEventListener() {} };
   const input = controls.get('[data-sensitivity]');
   const value = controls.get('[data-sensitivity-value]');
   const status = controls.get('[data-sensitivity-status]');

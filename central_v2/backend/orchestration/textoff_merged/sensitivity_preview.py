@@ -1,9 +1,21 @@
 """Render an isolated Level I sensitivity preview for one source page."""
 from functools import lru_cache
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import tempfile
 
 from .cleaner_process import run_balloon_authorization, run_panel_cleaner
+
+
+def parse_percent(value) -> float:
+    try:
+        percent = Decimal(value)
+    except (InvalidOperation, TypeError):
+        raise ValueError("Sensibilidade inválida.") from None
+    if (not percent.is_finite() or percent < Decimal("0.5") or percent > Decimal("20")
+            or percent * 2 != int(percent * 2)):
+        raise ValueError("Sensibilidade fora do intervalo permitido.")
+    return float(percent)
 
 
 def preview_bytes(pair: dict, percent: float) -> bytes:

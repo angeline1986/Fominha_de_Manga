@@ -1,14 +1,16 @@
 import { sensitivityImageUrl } from "/_app/api/comparison.js";
+import { connectSensitivityApply } from "/texto_off/comparison/sensitivity_apply.js";
 
 export function sensitivityMarkup(mode) {
   if (mode !== "level1") return "";
-  return `<label class="comparison-sensitivity" title="Prévia por página. O resultado oficial não é alterado.">
+  return `<label class="comparison-sensitivity" title="Prévia por página. Selecione e confirme para aplicar ao Consolidado Final.">
     <span>Sensibilidade</span>
     <input data-sensitivity type="range" min="0.5" max="20" step="0.5" value="1"
       aria-label="Tolerância de pixels não brancos no balão">
     <output data-sensitivity-value>1%</output>
     <small data-sensitivity-status role="status" aria-live="polite"></small>
-  </label>`;
+  </label>
+  <button type="button" class="btn comparison-sensitivity-apply" data-sensitivity-apply hidden>Aplicar no Consolidado Final</button>`;
 }
 
 export function bindSensitivity(element, slider, context) {
@@ -18,6 +20,7 @@ export function bindSensitivity(element, slider, context) {
   const status = element.querySelector("[data-sensitivity-status]");
   const perPage = new Map();
   let page = null, request = 0;
+  const actions = connectSensitivityApply(element, context, () => ({ page, percent: Number(input.value) }), status);
 
   function label(percent) { return `${String(percent).replace(".", ",")}%`; }
   function display() {
@@ -27,6 +30,7 @@ export function bindSensitivity(element, slider, context) {
     if (page) perPage.set(page.name, percent);
     request++;
     slider.clearSensitivity();
+    actions.clear();
   }
   async function update() {
     display();
@@ -49,12 +53,13 @@ export function bindSensitivity(element, slider, context) {
     status.textContent = "";
     request++;
     slider.clearSensitivity();
+    actions.clear();
   }
   input.addEventListener("input", display);
   input.addEventListener("change", update);
   return {
     setPage,
     onReady() { if (page && Number(input.value) !== 1) update(); },
-    dispose() { request++; input.removeEventListener("input", display); input.removeEventListener("change", update); },
+    dispose() { request++; input.removeEventListener("input", display); input.removeEventListener("change", update); actions.dispose(); },
   };
 }
